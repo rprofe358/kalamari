@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalamarí — Laboratorio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Outfit:wght@300;400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Prototipos de la mascota de Kalamarí: tres cuerpos mecánicos con el mismo nado. */
+:root {
+  --bg: #E7E8E7; --line: #C6C9C8; --ghost: #D7DAD9; --text: #0D0E0F; --muted: #5B5F61; --signal: #F2461C;
+  --font-display: "Michroma", "Eurostile", "Arial Black", sans-serif;
+  --font-body: "Outfit", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #090A0B; --line: #272A2C; --ghost: #15171A; --text: #ECEDEA; --muted: #8B8F90; --signal: #FF5A2C; color-scheme: dark; } }
+:root[data-theme="dark"] { --bg: #090A0B; --line: #272A2C; --ghost: #15171A; --text: #ECEDEA; --muted: #8B8F90; --signal: #FF5A2C; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-body); font-weight: 300; transition: background-color .3s, color .3s; overflow: hidden; }
+.mono { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; }
+.hot { color: var(--signal); }
+#stage { position: fixed; inset: 0; }
+#word { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-family: var(--font-display); text-transform: uppercase; font-size: clamp(56px, 14.5vw, 230px); color: var(--ghost); white-space: nowrap; user-select: none; pointer-events: none; letter-spacing: -0.02em; }
+#word span { color: var(--signal); opacity: .9; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+canvas:active { cursor: grabbing; }
+.corner { position: absolute; z-index: 2; }
+.tl { left: 24px; top: 22px; } .tr { right: 24px; top: 18px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: 70vw; }
+.bl { left: 24px; bottom: 22px; max-width: 46ch; } .br { right: 24px; bottom: 22px; text-align: right; color: var(--muted); }
+.bl p { margin: 6px 0 0; color: var(--muted); font-size: 15px; line-height: 1.45; }
+.seg { display: flex; }
+.seg button + button { border-left: 0; }
+button { font: inherit; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; border: 1px solid var(--text); background: transparent; color: var(--text); padding: 10px 14px; cursor: pointer; }
+button:hover, button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
+.br { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.br .row { display: flex; align-items: center; gap: 8px; }
+.br .lbl { color: var(--muted); margin-right: 4px; }
+.sw { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 1px solid var(--line); position: relative; }
+.sw i { position: absolute; inset: 3px; border-radius: 50%; overflow: hidden; display: block; }
+.sw i::after { content: ""; position: absolute; right: 0; bottom: 0; width: 45%; height: 45%; background: var(--acc); }
+.sw:hover { background: transparent; border-color: var(--text); }
+.sw[aria-pressed="true"] { background: transparent; border: 2px solid var(--text); }
+.hint { color: var(--muted); }
+.back { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text); text-decoration: none; border: 1px solid var(--text); padding: 10px 14px; }
+.back:hover { background: var(--text); color: var(--bg); }
+.no3d { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
+@media (max-width: 640px) { .bl p { display: none; } .tl { display: none; } .hint { display: none; } .br { left: 16px; right: 16px; align-items: flex-start; } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="word" aria-hidden="true">Kalamar<span>í</span></div>
+  <div class="corner tl mono"><span class="hot">Kalamarí</span> · Laboratorio</div>
+  <div class="corner tr">
+    <a class="back" href="index.html">← Volver a Kalamarí</a>
+    <div class="seg" role="group" aria-label="Acabado">
+      <button type="button" data-fx="on" aria-pressed="true">Con cables</button>
+      <button type="button" data-fx="off" aria-pressed="false">Limpio</button>
+    </div>
+    <button id="zoom" type="button" aria-pressed="false">Ver de cerca</button>
+    <button id="theme" type="button">Modo oscuro</button>
+  </div>
+  <div class="corner bl">
+    <div class="mono" id="kname">Cabeza redonda</div>
+    <p id="kdesc"></p>
+  </div>
+  <div class="corner br mono">
+    <div class="row" role="group" aria-label="Color del cuerpo" id="swatches"><span class="lbl">Color</span></div>
+    <div class="row"><span class="lbl">Tinta</span>
+      <div class="seg" role="group" aria-label="Estilo de tinta">
+        <button type="button" data-ink="nube" aria-pressed="true">Nube</button>
+        <button type="button" data-ink="bolitas" aria-pressed="false">Bolitas</button>
+        <button type="button" data-ink="mixta" aria-pressed="false">Mixta</button>
+        <button type="button" data-ink="pixeles" aria-pressed="false">Píxeles</button>
+      </div>
+    </div>
+    <div class="row"><span class="lbl">Entorno</span>
+      <div class="seg" role="group" aria-label="Entorno">
+        <button type="button" data-env="particulas" aria-pressed="true">Partículas</button>
+        <button type="button" data-env="burbujas" aria-pressed="false">Burbujas</button>
+        <button type="button" data-env="ambos" aria-pressed="false">Ambos</button>
+        <button type="button" data-env="nada" aria-pressed="false">Nada</button>
+      </div>
+    </div>
+    <div class="hint">Toca el cuerpo para soltar tinta · arrastra para girar</div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  "use strict";
+  var T = window.THREE, PI = Math.PI, stage = document.getElementById("stage");
+  function isDark() {
+    var t = document.documentElement.getAttribute("data-theme");
+    if (t === "dark") return true; if (t === "light") return false;
+    return !!(window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+  }
+  var themeBtn = document.getElementById("theme");
+  function syncBtn() { themeBtn.textContent = isDark() ? "Modo claro" : "Modo oscuro"; }
+  themeBtn.addEventListener("click", function () { document.documentElement.setAttribute("data-theme", isDark() ? "light" : "dark"); syncBtn(); });
+  syncBtn();
+  function fail() { var d = document.createElement("div"); d.className = "no3d mono"; d.textContent = "No se pudo cargar el 3D"; stage.appendChild(d); }
+  if (!T) { fail(); return; }
+
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function easeIO(x) { x = Math.max(0, Math.min(1, x)); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+  function V2(a) { return a.map(function (p) { return new T.Vector2(p[0], p[1]); }); }
+  function curve(a) { return new T.SplineCurve(V2(a)); }
+
+  /* ================= los tres cuerpos ================= */
+  var KINDS = {
+    redondo: {
+      name: "Cabeza redonda",
+      desc: "Un manto grande y esférico de placas, con un anillo de actuadores en el cuello, ojos de lente grandes y ocho brazos blindados.",
+      mantle: curve([[0.46, 0], [0.8, 0.18], [1.0, 0.55], [1.05, 0.95], [0.98, 1.35], [0.77, 1.67], [0.45, 1.88], [0.14, 1.97], [0.001, 1.99]]),
+      head: curve([[0.3, -0.4], [0.47, -0.3], [0.57, -0.1], [0.58, 0.1], [0.53, 0.28], [0.47, 0.36]]),
+      headTop: 0.36,
+      rows: [[0.03, 0.19, 9], [0.205, 0.37, 11], [0.385, 0.55, 11], [0.565, 0.72, 10], [0.735, 0.86, 7]],
+      vents: [[2, 1], [2, 6]], decal: [1, 3], keel: false,
+      arms: 8, armLen: 3.0, armRk: 1.2, spreadK: 1, eyeU: 0.52, eyeSize: 1.25, look: -0.45, zoomLook: 0.9, dist: 14.5, zoomDist: 8
+    },
+    calamar: {
+      name: "Calamar",
+      desc: "Manto alargado como un torpedo, aletas con costillas que aletean al nadar, ojos de lente enormes, ocho brazos cortos y dos tentáculos largos con maza.",
+      mantle: curve([[0.33, 0], [0.45, 0.3], [0.5, 0.85], [0.49, 1.5], [0.43, 2.15], [0.31, 2.75], [0.15, 3.15], [0.04, 3.32], [0.001, 3.36]]),
+      head: curve([[0.27, -0.42], [0.37, -0.32], [0.44, -0.1], [0.45, 0.12], [0.4, 0.3], [0.36, 0.38]]),
+      headTop: 0.38,
+      rows: [[0.03, 0.16, 6], [0.175, 0.31, 6], [0.325, 0.46, 6], [0.475, 0.61, 6], [0.625, 0.75, 6], [0.765, 0.86, 5]],
+      vents: [[1, 1], [1, 4]], decal: [2, 2], keel: true, fins: true,
+      arms: 8, armLen: 2.05, armRk: 0.85, spreadK: 0.6, tentacles: true, eyeU: 0.5, eyeSize: 1.45, look: 0.05, zoomLook: 1.1, dist: 19, zoomDist: 9.5
+    },
+    pulpo: {
+      name: "Pulpo 07",
+      desc: "El anterior, con más detalle: placas de grafito, quilla de acero, ojos de lente, pistones y cables en los brazos.",
+      mantle: curve([[0.36, 0], [0.56, 0.2], [0.72, 0.58], [0.76, 0.98], [0.7, 1.38], [0.54, 1.76], [0.31, 2.05], [0.1, 2.21], [0.001, 2.25]]),
+      head: curve([[0.3, -0.38], [0.44, -0.28], [0.53, -0.08], [0.52, 0.1], [0.45, 0.24], [0.37, 0.32]]),
+      headTop: 0.32,
+      rows: [[0.035, 0.235, 7], [0.25, 0.46, 8], [0.475, 0.665, 8], [0.68, 0.84, 6]],
+      vents: [[1, 2], [1, 6]], decal: [2, 0], keel: true,
+      arms: 8, armLen: 3.3, armRk: 1, spreadK: 1, eyeU: 0.5, eyeSize: 1, look: -0.55, zoomLook: 0.6, dist: 14.5, zoomDist: 7.6
+    }
+  };
+
+  /* ---------- superficie de revolución ---------- */
+  var _p = new T.Vector2(), _t = new T.Vector2();
+  function surf(prof, u, phi, lift, out) {
+    prof.getPoint(u, _p); prof.getTangent(u, _t);
+    var nr = _t.y, ny = -_t.x, l = Math.hypot(nr, ny) || 1; nr /= l; ny /= l;
+    var r = _p.x + nr * lift;
+    return out.set(r * Math.cos(phi), _p.y + ny * lift, r * Math.sin(phi));
+  }
+  function surfNormal(prof, u, phi, out) {
+    prof.getTangent(u, _t); var nr = _t.y, ny = -_t.x, l = Math.hypot(nr, ny) || 1;
+    return out.set(nr / l * Math.cos(phi), ny / l, nr / l * Math.sin(phi));
+  }
+  function merge(geos) {
+    var pos = [], nrm = [], idx = [], off = 0;
+    geos.forEach(function (g) {
+      if (!g.attributes.normal) g.computeVertexNormals();
+      var p = g.attributes.position.array, n = g.attributes.normal.array, ix = g.index ? g.index.array : null, i;
+      for (i = 0; i < p.length; i++) { pos.push(p[i]); nrm.push(n[i]); }
+      if (ix) for (i = 0; i < ix.length; i++) idx.push(ix[i] + off); else for (i = 0; i < p.length / 3; i++) idx.push(i + off);
+      off += p.length / 3;
+    });
+    var g = new T.BufferGeometry();
+    g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(nrm, 3)); g.setIndex(idx);
+    return g;
+  }
+  function gridGeo(cols, rows, fn, uv) {
+    var pos = [], uvs = [], idx = [], v = new T.Vector3(), i, j;
+    for (j = 0; j <= rows; j++) for (i = 0; i <= cols; i++) { fn(i / cols, j / rows, v); pos.push(v.x, v.y, v.z); uvs.push(1 - i / cols, j / rows); }
+    for (j = 0; j < rows; j++) for (i = 0; i < cols; i++) { var a = j * (cols + 1) + i, b = a + 1, c = a + cols + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+    var g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+    if (uv) g.setAttribute("uv", new T.Float32BufferAttribute(uvs, 2));
+    g.setIndex(idx); g.computeVertexNormals(); return g;
+  }
+  /* placa con grosor y bisel sobre una franja de la superficie */
+  function plate(prof, u0, u1, f0, f1, o) {
+    o = o || {}; var lift = o.lift || 0.028, thick = o.thick || 0.034, bev = o.bevel || 0.012, pil = o.pillow == null ? 0.006 : o.pillow;
+    prof.getPoint((u0 + u1) / 2, _p); var midR = Math.max(_p.x, 0.05);
+    var a = new T.Vector2(), b = new T.Vector2(); prof.getPoint(u0, a); prof.getPoint(u1, b); var lenU = Math.max(a.distanceTo(b), 0.02);
+    var du = Math.min(bev / lenU, 0.3) * (u1 - u0), df = Math.min(bev / midR, 0.3 * (f1 - f0)), tmp = new T.Vector3();
+    function P(s, w, inset, lift2, bulge) {
+      var u = u0 + inset * du + (u1 - u0 - 2 * inset * du) * s, f = f0 + inset * df + (f1 - f0 - 2 * inset * df) * w;
+      return surf(prof, u, f, lift2 + bulge * pil * Math.sin(PI * s) * Math.sin(PI * w), tmp);
+    }
+    var NS = o.ns || 6, NW = o.nw || 8;
+    var face = gridGeo(NW, NS, function (w, s, v) { v.copy(P(s, w, 1, lift, 1)); });
+    function loop(inset, lift2) {
+      var pts = [], k;
+      for (k = 0; k <= NW; k++) pts.push(P(0, k / NW, inset, lift2, 0).clone());
+      for (k = 1; k <= NS; k++) pts.push(P(k / NS, 1, inset, lift2, 0).clone());
+      for (k = NW - 1; k >= 0; k--) pts.push(P(1, k / NW, inset, lift2, 0).clone());
+      for (k = NS - 1; k >= 1; k--) pts.push(P(k / NS, 0, inset, lift2, 0).clone());
+      return pts;
+    }
+    function strip(A, B) {
+      var pos = [], idx = [], n = A.length, k;
+      for (k = 0; k < n; k++) pos.push(A[k].x, A[k].y, A[k].z, B[k].x, B[k].y, B[k].z);
+      for (k = 0; k < n; k++) { var k2 = (k + 1) % n; idx.push(k * 2, k * 2 + 1, k2 * 2, k2 * 2, k * 2 + 1, k2 * 2 + 1); }
+      var g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+    }
+    return merge([face, strip(loop(1, lift), loop(0, lift - bev * 0.8)), strip(loop(0, lift - bev * 0.8), loop(0, lift - thick))]);
+  }
+  /* barra entre dos puntos */
+  var UP = new T.Vector3(0, 1, 0);
+  function rod(a, b, r, segs) {
+    var d = new T.Vector3().subVectors(b, a), L = d.length(), g = new T.CylinderGeometry(r, r, L, segs || 8);
+    var q = new T.Quaternion().setFromUnitVectors(UP, d.clone().normalize());
+    g.applyMatrix4(new T.Matrix4().compose(a.clone().addScaledVector(d, 0.5), q, new T.Vector3(1, 1, 1))); return g;
+  }
+
+  /* ---------- nado: línea central suave de cada brazo ---------- */
+  var NP = 96;
+  function armR(t, a) {
+    var r = (0.13 * Math.pow(1 - t, 1.1) + 0.011) * a.rk;
+    if (a.club) r = 0.012 + 0.035 * Math.pow(1 - t, 1.2) + 0.05 * Math.exp(-Math.pow((t - 0.86) / 0.07, 2));
+    return r;
+  }
+  function Swim(K) {
+    this.arms = []; this.K = K;
+    var i, j, list = [];
+    for (i = 0; i < K.arms; i++) list.push({ th: i / K.arms * PI * 2 + PI / K.arms, len: K.armLen * (0.94 + 0.08 * ((i * 5) % 3) / 2), rk: K.armRk });
+    if (K.tentacles) [PI / 2 + 0.25, -PI / 2 - 0.25].forEach(function (th) { list.push({ th: th, len: 3.9, rk: 0.6, club: true, base: 0.18 }); });
+    for (i = 0; i < list.length; i++) {
+      var a = list[i]; a.R = new T.Vector3(Math.cos(a.th), 0, Math.sin(a.th)); a.ph = i * 0.83 + (i % 3) * 0.4;
+      a.pts = []; a.T = []; a.N = []; a.B = [];
+      for (j = 0; j < NP; j++) { a.pts.push(new T.Vector3()); a.T.push(new T.Vector3()); a.N.push(new T.Vector3()); a.B.push(new T.Vector3()); }
+      this.arms.push(a);
+    }
+  }
+  var tmp = new T.Vector3(), tmp2 = new T.Vector3();
+  /* apertura de los brazos a lo largo del ciclo: se cierran rápido, planean, se abren despacio */
+  function spreadAt(ph) { ph = ((ph % 1) + 1) % 1; return ph < 0.3 ? 1 - easeIO(ph / 0.3) : (ph < 0.48 ? 0 : easeIO((ph - 0.48) / 0.52)); }
+  Swim.prototype.update = function (time, phase, dt) {
+    var K = this.K, BR = 0.33, BY = -0.44, first = !this.ready; this.ready = true;
+    dt = Math.max(0, Math.min(dt || 0, 0.05));
+    for (var i = 0; i < this.arms.length; i++) {
+      var a = this.arms[i], p = a.pts, seg = a.len / (NP - 1), br = a.base || BR, sk = a.club ? 0.45 : K.spreadK;
+      if (!a.cb) { a.cb = new Float32Array(NP); a.cg = new Float32Array(NP); }
+      var x = a.R.x * br, y = BY, z = a.R.z * br, j;
+      for (j = 0; j < NP; j++) {
+        var t = j / (NP - 1);
+        p[j].set(x, y, z);
+        var len = seg * (1.25 - 0.5 * t);
+        /* el movimiento viaja de la base a la punta: cada tramo va un poco atrasado */
+        var lag = (a.club ? 0.34 : 0.28) * Math.pow(t, 0.9);
+        var spread = spreadAt(phase - lag) * sk;
+        var bund = 0.5 * Math.pow(1 - t, 1.6) - 0.06 * t;
+        if (a.club) bund = 0.15 * Math.pow(1 - t, 2) - 0.04 * t;
+        var tip = Math.max(0, (t - 0.65) / 0.35);
+        var flare = 1.55 - 0.8 * t - 0.5 * tip * tip;
+        /* dos ondas suaves superpuestas, más amplias hacia la punta */
+        var amp = (a.club ? 0.18 : 0.12) + 0.14 * (1 - spread);
+        var wave = amp * (0.12 + 1.15 * t) * (Math.sin(time * 1.15 - t * 4.2 + a.ph) + 0.4 * Math.sin(time * 2.1 - t * 7.5 + a.ph * 1.7));
+        /* la punta se enrolla un poco al planear y se suelta al abrir */
+        var curl = -1.05 * tip * (0.4 + 0.6 * tip) * (1 - 0.8 * spread) * (0.7 + 0.3 * Math.sin(time * 0.8 + a.ph));
+        var beta = bund + (flare - bund) * spread + wave + curl;
+        var gam = (0.34 * Math.sin(time * 0.4 + a.ph * 1.7) + 0.2 * Math.sin(time * 0.85 - t * 3.2 + a.ph)) * t;
+        /* inercia: la base responde rápido, la punta con retraso */
+        if (first) { a.cb[j] = beta; a.cg[j] = gam; }
+        else { var kf = 1 - Math.exp(-dt * (11 - 9.2 * t)); a.cb[j] += (beta - a.cb[j]) * kf; a.cg[j] += (gam - a.cg[j]) * kf; }
+        beta = a.cb[j]; gam = a.cg[j];
+        var cg = Math.cos(gam), sg = Math.sin(gam), rx = a.R.x * cg - a.R.z * sg, rz = a.R.x * sg + a.R.z * cg;
+        var cb = Math.cos(beta), sb = Math.sin(beta);
+        x += rx * sb * len; y += -cb * len; z += rz * sb * len;
+      }
+      for (j = 0; j < NP; j++) { var j0 = Math.max(0, j - 1), j1 = Math.min(NP - 1, j + 1); a.T[j].subVectors(p[j1], p[j0]).normalize(); }
+      tmp.copy(a.R).addScaledVector(a.T[0], -a.T[0].dot(a.R)).normalize(); a.N[0].copy(tmp); a.B[0].crossVectors(a.T[0], a.N[0]);
+      for (j = 1; j < NP; j++) { tmp2.copy(a.N[j - 1]).addScaledVector(a.T[j], -a.T[j].dot(a.N[j - 1])).normalize(); a.N[j].copy(tmp2); a.B[j].crossVectors(a.T[j], a.N[j]); }
+    }
+  };
+  function Tube(arm, M, mat, radiusFn, side, from, to) {
+    this.arm = arm; this.j0 = from || 0; this.j1 = to == null ? NP - 1 : to; var n = this.j1 - this.j0 + 1;
+    var g = new T.BufferGeometry(), pos = new Float32Array(n * M * 3), nrm = new Float32Array(n * M * 3), idx = [], j, k;
+    for (j = 0; j < n - 1; j++) for (k = 0; k < M; k++) { var a = j * M + k, b = j * M + (k + 1) % M, c = (j + 1) * M + k, d = (j + 1) * M + (k + 1) % M; idx.push(a, c, b, b, c, d); }
+    g.setIndex(idx); g.setAttribute("position", new T.BufferAttribute(pos, 3)); g.setAttribute("normal", new T.BufferAttribute(nrm, 3));
+    this.mesh = new T.Mesh(g, mat); this.mesh.frustumCulled = false; this.M = M; this.r = radiusFn; this.side = side || 0; this.pos = pos; this.nrm = nrm; this.g = g;
+    this.cs = []; for (k = 0; k < M; k++) this.cs.push([Math.cos(k / M * PI * 2), Math.sin(k / M * PI * 2)]);
+  }
+  Tube.prototype.update = function () {
+    var a = this.arm, o = 0, M = this.M;
+    for (var j = this.j0; j <= this.j1; j++) {
+      var t = j / (NP - 1), P = a.pts[j], N = a.N[j], B = a.B[j], r = this.r(t, a), sh = this.side * armR(t, a) * 1.13, ab = Math.abs(sh) * 0.25;
+      var cx = P.x + B.x * sh - N.x * ab, cy = P.y + B.y * sh - N.y * ab, cz = P.z + B.z * sh - N.z * ab;
+      for (var k = 0; k < M; k++) {
+        var c = this.cs[k][0], s = this.cs[k][1], nx = c * N.x + s * B.x, ny = c * N.y + s * B.y, nz = c * N.z + s * B.z;
+        this.pos[o] = cx + nx * r; this.pos[o + 1] = cy + ny * r; this.pos[o + 2] = cz + nz * r;
+        this.nrm[o] = nx; this.nrm[o + 1] = ny; this.nrm[o + 2] = nz; o += 3;
+      }
+    }
+    this.g.attributes.position.needsUpdate = true; this.g.attributes.normal.needsUpdate = true;
+  };
+
+  /* cable libre: tubo a lo largo de una polilínea que cambia en cada cuadro */
+  function Cable(S, M, radius, mat, taper) {
+    this.S = S; this.M = M; this.r = radius; this.taper = taper || 0; this.pts = [];
+    for (var i = 0; i < S; i++) this.pts.push(new T.Vector3());
+    var g = new T.BufferGeometry(), idx = [], j, k;
+    for (j = 0; j < S - 1; j++) for (k = 0; k < M; k++) { var a = j * M + k, b = j * M + (k + 1) % M, c = (j + 1) * M + k, d = (j + 1) * M + (k + 1) % M; idx.push(a, c, b, b, c, d); }
+    this.pos = new Float32Array(S * M * 3); this.nrm = new Float32Array(S * M * 3);
+    g.setIndex(idx); g.setAttribute("position", new T.BufferAttribute(this.pos, 3)); g.setAttribute("normal", new T.BufferAttribute(this.nrm, 3));
+    this.g = g; this.mesh = new T.Mesh(g, mat); this.mesh.frustumCulled = false;
+    this.cs = []; for (k = 0; k < M; k++) this.cs.push([Math.cos(k / M * PI * 2), Math.sin(k / M * PI * 2)]);
+    this.N = new T.Vector3(); this.B = new T.Vector3(); this.Tv = new T.Vector3();
+  }
+  Cable.prototype.build = function () {
+    var p = this.pts, S = this.S, M = this.M, o = 0, Tv = this.Tv, N = this.N, B = this.B;
+    for (var j = 0; j < S; j++) {
+      Tv.subVectors(p[Math.min(S - 1, j + 1)], p[Math.max(0, j - 1)]); if (Tv.lengthSq() < 1e-12) Tv.set(0, 1, 0); Tv.normalize();
+      if (j === 0) { N.set(0, 0, 1); if (Math.abs(Tv.z) > 0.8) N.set(1, 0, 0); }
+      N.addScaledVector(Tv, -Tv.dot(N)).normalize(); B.crossVectors(Tv, N);
+      var r = this.r * (1 - this.taper * j / (S - 1));
+      for (var k = 0; k < M; k++) {
+        var c = this.cs[k][0], s2 = this.cs[k][1], nx = c * N.x + s2 * B.x, ny = c * N.y + s2 * B.y, nz = c * N.z + s2 * B.z;
+        this.pos[o] = p[j].x + nx * r; this.pos[o + 1] = p[j].y + ny * r; this.pos[o + 2] = p[j].z + nz * r;
+        this.nrm[o] = nx; this.nrm[o + 1] = ny; this.nrm[o + 2] = nz; o += 3;
+      }
+    }
+    this.g.attributes.position.needsUpdate = true; this.g.attributes.normal.needsUpdate = true;
+  };
+  function bezier(P0, P1, P2, P3, t, out) {
+    var u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t;
+    return out.set(a * P0.x + b * P1.x + c * P2.x + d * P3.x, a * P0.y + b * P1.y + c * P2.y + d * P3.y, a * P0.z + b * P1.z + c * P2.z + d * P3.z);
+  }
+
+  function envFrom(renderer, stops, strips) {
+    var pm = new T.PMREMGenerator(renderer), c = document.createElement("canvas"); c.width = 512; c.height = 256;
+    var x = c.getContext("2d"), g = x.createLinearGradient(0, 0, 0, 256);
+    stops.forEach(function (s, i) { g.addColorStop(i / (stops.length - 1), s); });
+    x.fillStyle = g; x.fillRect(0, 0, 512, 256);
+    strips.forEach(function (s) { x.fillStyle = s[0]; x.fillRect(s[1], s[2], s[3], s[4]); });
+    var t = new T.CanvasTexture(c); t.mapping = T.EquirectangularReflectionMapping; t.encoding = T.sRGBEncoding;
+    return pm.fromEquirectangular(t).texture;
+  }
+
+  /* ================= escena ================= */
+  var canvas = document.createElement("canvas"); canvas.setAttribute("aria-label", "Mascota mecánica de Kalamarí en 3D. Arrastra para girarla.");
+  stage.insertBefore(canvas, stage.children[1]);
+  var renderer;
+  try { renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true }); } catch (e) { fail(); return; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping;
+  var scene = new T.Scene(), camera = new T.PerspectiveCamera(30, 1, 0.1, 100);
+  var ENV = {
+    dark: envFrom(renderer, ["#4a5059", "#14161a", "#040405"], [["#ffffff", 140, 8, 230, 40], ["#c9d2e4", 16, 80, 46, 100], ["#ff7a4a", 300, 150, 40, 30], ["#ffffff", 420, 96, 54, 64]]),
+    light: envFrom(renderer, ["#ffffff", "#dcdddc", "#7d8080"], [["#ffffff", 130, 6, 250, 54], ["#1d1f22", 26, 96, 28, 90], ["#1d1f22", 446, 112, 24, 64], ["#ff6a3a", 300, 150, 30, 24]])
+  };
+  var hemi = new T.HemisphereLight(0xffffff, 0x2a2c2f, 0.6); scene.add(hemi);
+  var key = new T.DirectionalLight(0xffffff, 1.2); key.position.set(-5, 7, 8); scene.add(key);
+  var rim = new T.DirectionalLight(0xffffff, 0.8); rim.position.set(6, 2, -6); scene.add(rim);
+
+  var armor = new T.MeshPhysicalMaterial({ metalness: 0.3, roughness: 0.48, clearcoat: 0.35, clearcoatRoughness: 0.3, envMapIntensity: 0.55, side: T.DoubleSide });
+  var armor2 = new T.MeshPhysicalMaterial({ metalness: 0.3, roughness: 0.55, clearcoat: 0.2, envMapIntensity: 0.5, side: T.DoubleSide });
+  var steel = new T.MeshStandardMaterial({ color: 0xa3a8ae, metalness: 1, roughness: 0.26, side: T.DoubleSide });
+  var dark = new T.MeshStandardMaterial({ color: 0x111214, metalness: 0.5, roughness: 0.55, side: T.DoubleSide });
+  var rubber = new T.MeshStandardMaterial({ color: 0x18191b, metalness: 0.1, roughness: 0.75 });
+  var glass = new T.MeshStandardMaterial({ color: 0x030304, metalness: 1, roughness: 0.04 });
+  var glow = new T.MeshBasicMaterial({ toneMapped: false, side: T.DoubleSide });
+  [steel, dark, rubber, glass].forEach(function (m) { m.color.convertSRGBToLinear(); });
+  /* rótulo estarcido en una placa */
+  var decalCv = document.createElement("canvas"); decalCv.width = 512; decalCv.height = 128;
+  var decalTex = new T.CanvasTexture(decalCv); decalTex.encoding = T.sRGBEncoding; decalTex.anisotropy = 4;
+  function drawDecal() {
+    var x = decalCv.getContext("2d"); x.clearRect(0, 0, 512, 128);
+    x.fillStyle = "#c9cdd1"; x.font = "500 44px 'IBM Plex Mono', monospace"; x.textBaseline = "middle";
+    x.fillText("KALAMARÍ", 22, 46); x.font = "400 26px 'IBM Plex Mono', monospace"; x.fillText("K/08 · CTG · 10°25'N", 24, 96);
+    x.fillStyle = "#f2461c"; x.fillRect(440, 26, 50, 50);
+    decalTex.needsUpdate = true;
+  }
+  drawDecal(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawDecal);
+  var decalMat = new T.MeshStandardMaterial({ map: decalTex, transparent: true, metalness: 0.2, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2, side: T.DoubleSide });
+  /* paletas del cuerpo: [claro, oscuro] para placas, placas secundarias y luz de acento */
+  var PALETTES = {
+    grafito:  { name: "Grafito", a: [0x2b2e33, 0x3a3e44], b: [0x3a3e44, 0x4b5057], g: [0xf2461c, 0xff5a2c], met: 0.3, rough: 0.48 },
+    ceramica: { name: "Cerámica blanca", a: [0xe2e2de, 0xcfd0cc], b: [0xbfc2c1, 0xa9adad], g: [0xf2461c, 0xff5a2c], met: 0.05, rough: 0.32 },
+    senal:    { name: "Naranja Kalamarí", a: [0xe0441d, 0xea4f27], b: [0x2b2e33, 0x3a3e44], g: [0xf4f2ec, 0xffffff], met: 0.15, rough: 0.4 }
+
+  };
+  var palKey = "grafito";
+  function applyColors(d) {
+    var P = PALETTES[palKey], i = d ? 1 : 0;
+    armor.color.set(P.a[i]).convertSRGBToLinear(); armor.metalness = P.met; armor.roughness = P.rough;
+    armor2.color.set(P.b[i]).convertSRGBToLinear(); armor2.metalness = P.met; armor2.roughness = P.rough + 0.07;
+    glow.color.set(P.g[i]).convertSRGBToLinear();
+    if (typeof inkTheme === "function") inkTheme(d);
+    if (typeof envTheme === "function" && eMat) envTheme(d);
+  }
+  var copper = new T.MeshStandardMaterial({ color: 0xc26a2e, metalness: 1, roughness: 0.3 }); copper.color.convertSRGBToLinear();
+  var sheath = new T.MeshStandardMaterial({ color: 0x5a2416, metalness: 0.1, roughness: 0.6 }); sheath.color.convertSRGBToLinear();
+
+  /* ---------- chispas: partículas con estela corta y destello ---------- */
+  var SPK = 600, spPos = new Float32Array(SPK * 3), spCol = new Float32Array(SPK * 3), spSize = new Float32Array(SPK), spAlpha = new Float32Array(SPK);
+  var spVel = [], spLife = new Float32Array(SPK), spMax = new Float32Array(SPK), spFlash = new Uint8Array(SPK), spHead = 0;
+  for (var si = 0; si < SPK; si++) spVel.push(new T.Vector3());
+  var spGeo = new T.BufferGeometry();
+  spGeo.setAttribute("position", new T.BufferAttribute(spPos, 3)); spGeo.setAttribute("color", new T.BufferAttribute(spCol, 3));
+  spGeo.setAttribute("aSize", new T.BufferAttribute(spSize, 1)); spGeo.setAttribute("aAlpha", new T.BufferAttribute(spAlpha, 1));
+  var spMat = new T.ShaderMaterial({
+    uniforms: { uScale: { value: 1000 } },
+    vertexShader: "attribute float aSize; attribute float aAlpha; attribute vec3 color; varying vec3 vC; varying float vA; uniform float uScale;" +
+      "void main(){ vC = color; vA = aAlpha; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = max(1.5, aSize * uScale / -mv.z); gl_Position = projectionMatrix * mv; }",
+    fragmentShader: "varying vec3 vC; varying float vA; void main(){ float d = length(gl_PointCoord - 0.5); float a = pow(smoothstep(0.5, 0.0, d), 1.4) * vA; if (a < 0.01) discard; gl_FragColor = vec4(vC, a); }",
+    transparent: true, depthWrite: false
+  });
+  var sparks = new T.Points(spGeo, spMat); sparks.frustumCulled = false; scene.add(sparks);
+  var sparkLight = new T.PointLight(0xff8a3a, 0, 2.2, 2); scene.add(sparkLight);
+  var HOT = new T.Color(), COOL = new T.Color(), lightAmt = 0;
+  function sparkTheme(d) {
+    spMat.blending = d ? T.AdditiveBlending : T.NormalBlending; spMat.needsUpdate = true;
+    if (d) { HOT.setRGB(1, 0.93, 0.7); COOL.setRGB(1, 0.3, 0.06); } else { HOT.setRGB(1, 0.66, 0.05); COOL.setRGB(0.86, 0.2, 0.05); }
+  }
+  var rnd = function (a, b) { return a + Math.random() * (b - a); }, rv = new T.Vector3();
+  function emit(pos, dir, n, flash) {
+    for (var k = 0; k < n; k++) {
+      var i = spHead; spHead = (spHead + 1) % SPK;
+      spPos[i * 3] = pos.x; spPos[i * 3 + 1] = pos.y; spPos[i * 3 + 2] = pos.z;
+      rv.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize();
+      spVel[i].copy(dir).multiplyScalar(rnd(0.6, 2.2)).addScaledVector(rv, rnd(0.4, 1.3));
+      spMax[i] = spLife[i] = rnd(0.25, 0.7); spSize[i] = rnd(0.03, 0.065); spFlash[i] = 0;
+    }
+    if (flash) {
+      var j = spHead; spHead = (spHead + 1) % SPK;
+      spPos[j * 3] = pos.x; spPos[j * 3 + 1] = pos.y; spPos[j * 3 + 2] = pos.z; spVel[j].set(0, 0, 0);
+      spMax[j] = spLife[j] = rnd(0.07, 0.14); spSize[j] = rnd(0.32, 0.55); spFlash[j] = 1;
+      sparkLight.position.copy(pos); lightAmt = 1;
+    }
+  }
+  function updateSparks(dt) {
+    for (var i = 0; i < SPK; i++) {
+      if (spLife[i] <= 0) { spAlpha[i] = 0; continue; }
+      spLife[i] -= dt; var k = Math.max(0, spLife[i] / spMax[i]);
+      if (!spFlash[i]) {
+        var v = spVel[i]; v.y -= 3.2 * dt; v.multiplyScalar(Math.pow(0.2, dt));
+        spPos[i * 3] += v.x * dt; spPos[i * 3 + 1] += v.y * dt; spPos[i * 3 + 2] += v.z * dt;
+      }
+      spAlpha[i] = spFlash[i] ? k * 0.9 : Math.min(1, k * 1.6);
+      var m = spFlash[i] ? 0 : 1 - k;
+      spCol[i * 3] = HOT.r + (COOL.r - HOT.r) * m; spCol[i * 3 + 1] = HOT.g + (COOL.g - HOT.g) * m; spCol[i * 3 + 2] = HOT.b + (COOL.b - HOT.b) * m;
+    }
+    ["position", "color", "aAlpha"].forEach(function (n) { spGeo.attributes[n].needsUpdate = true; }); spGeo.attributes.aSize.needsUpdate = true;
+    lightAmt = Math.max(0, lightAmt - dt * 6); sparkLight.intensity = lightAmt * (themeDark ? 3 : 1.6) * (0.6 + 0.4 * Math.random());
+  }
+
+  /* ================= TINTA: tres estilos ================= */
+  var inkMode = "nube", inkLeft = 0, inkCool = 0, inkKick = 0, inkPt = new T.Vector3(), inkDir = new T.Vector3(), rv2 = new T.Vector3();
+  var INK_DARK = new T.Color(), INK_ACC = new T.Color(), INK_ACC_S = new T.Color(), INK_BASE_S = new T.Color();
+  function inkTheme(d) {
+    INK_DARK.set(d ? 0x2a2d32 : 0x0c0d0f).convertSRGBToLinear();
+    INK_ACC.copy(glow.color); INK_ACC_S.copy(glow.color).convertLinearToSRGB();
+    if (d) INK_BASE_S.setRGB(0.2, 0.21, 0.235); else INK_BASE_S.setRGB(0.045, 0.05, 0.06);
+    if (ikMat) ikMat.uniforms.uRimCol.value.copy(INK_ACC_S);
+  }
+  /* puntero en el espacio 3D: plano frente a la cámara que pasa por el calamar */
+  var pNdc = new T.Vector2(), pOn = false, pW = new T.Vector3(), pPrev = new T.Vector3(), pVel = new T.Vector3(), pHas = false, pRay = new T.Raycaster(), pPlane = new T.Plane(), pN = new T.Vector3();
+  function updatePointer(dt) {
+    if (!pOn) { pHas = false; pVel.set(0, 0, 0); return; }
+    camera.getWorldDirection(pN); pPlane.setFromNormalAndCoplanarPoint(pN, root.position);
+    pRay.setFromCamera(pNdc, camera);
+    if (!pRay.ray.intersectPlane(pPlane, pW)) { pHas = false; return; }
+    if (pHas) { pVel.subVectors(pW, pPrev).multiplyScalar(1 / Math.max(dt, 0.008)); if (pVel.length() > 30) pVel.setLength(30); } else pVel.set(0, 0, 0);
+    pPrev.copy(pW); pHas = true;
+  }
+  var dvec = new T.Vector3();
+  function pushFromPointer(p, v, dt, R, k) {   /* aparta y arrastra lo que está cerca del cursor */
+    if (!pHas) return;
+    dvec.subVectors(p, pW); var dist = dvec.length();
+    if (dist < R && dist > 1e-4) { var f = Math.pow(1 - dist / R, 2); v.addScaledVector(dvec, f * k * dt / dist); v.addScaledVector(pVel, f * 2.2 * dt); }
+  }
+
+  /* --- 1. nube: manchas blandas que se expanden --- */
+  var INK = 360, ikPos = new Float32Array(INK * 3), ikCol = new Float32Array(INK * 3), ikSize = new Float32Array(INK), ikAlpha = new Float32Array(INK), ikSeed = new Float32Array(INK), ikRim = new Float32Array(INK);
+  var ikVel = [], ikLife = new Float32Array(INK), ikMax = new Float32Array(INK), ikS0 = new Float32Array(INK), ikS1 = new Float32Array(INK), ikOrange = new Uint8Array(INK), ikHead = 0;
+  for (var ii = 0; ii < INK; ii++) ikVel.push(new T.Vector3());
+  var ikGeo = new T.BufferGeometry();
+  ikGeo.setAttribute("position", new T.BufferAttribute(ikPos, 3)); ikGeo.setAttribute("color", new T.BufferAttribute(ikCol, 3));
+  ikGeo.setAttribute("aSize", new T.BufferAttribute(ikSize, 1)); ikGeo.setAttribute("aAlpha", new T.BufferAttribute(ikAlpha, 1));
+  ikGeo.setAttribute("aSeed", new T.BufferAttribute(ikSeed, 1)); ikGeo.setAttribute("aRim", new T.BufferAttribute(ikRim, 1));
+  var ikMat = new T.ShaderMaterial({
+    uniforms: { uScale: { value: 1000 }, uRimCol: { value: new T.Color(1, 0.36, 0.13) } },
+    vertexShader: "attribute float aSize; attribute float aAlpha; attribute float aSeed; attribute float aRim; attribute vec3 color; varying vec3 vC; varying float vA; varying float vS; varying float vR; uniform float uScale;" +
+      "void main(){ vC = color; vA = aAlpha; vS = aSeed; vR = aRim; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = aSize * uScale / -mv.z; gl_Position = projectionMatrix * mv; }",
+    fragmentShader: "varying vec3 vC; varying float vA; varying float vS; varying float vR; uniform vec3 uRimCol;" +
+      "void main(){ vec2 c = gl_PointCoord - 0.5; float r = length(c); float g = atan(c.y, c.x);" +
+      " float e = 0.33 + 0.06 * sin(g * 3.0 + vS) + 0.04 * sin(g * 5.0 - vS * 1.7) + 0.025 * sin(g * 9.0 + vS * 2.3);" +
+      " float a = smoothstep(e + 0.16, e - 0.3, r); float core = pow(smoothstep(e, 0.0, r), 1.6);" +
+      " float ring = smoothstep(e - 0.1, e - 0.02, r) * (1.0 - smoothstep(e - 0.02, e + 0.05, r));" +
+      " vec3 col = mix(vC, uRimCol, ring * vR);" +
+      " float al = a * vA * (0.18 + 0.82 * core); if (al < 0.005) discard; gl_FragColor = vec4(col, al); }",
+    transparent: true, depthWrite: false
+  });
+  var cloud = new T.Points(ikGeo, ikMat); cloud.frustumCulled = false; scene.add(cloud);
+  function cloudPuff(n) {
+    for (var k = 0; k < n; k++) {
+      var i = ikHead; ikHead = (ikHead + 1) % INK;
+      rv2.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize();
+      ikPos[i * 3] = inkPt.x + rv2.x * 0.05; ikPos[i * 3 + 1] = inkPt.y + rv2.y * 0.05; ikPos[i * 3 + 2] = inkPt.z + rv2.z * 0.05;
+      ikVel[i].copy(inkDir).multiplyScalar(rnd(2.0, 5.5)).addScaledVector(rv2, rnd(1.2, 3.2));
+      ikMax[i] = ikLife[i] = rnd(3.2, 5.0); ikS0[i] = rnd(0.2, 0.4); ikS1[i] = rnd(2.0, 3.8); ikSeed[i] = rnd(0, 6.28);
+      ikOrange[i] = themeDark && Math.random() < 0.12 ? 1 : 0;
+    }
+  }
+  function updateCloud(dt, time) {
+    for (var i = 0; i < INK; i++) {
+      if (ikLife[i] <= 0) { ikAlpha[i] = 0; continue; }
+      ikLife[i] -= dt; var age = 1 - Math.max(0, ikLife[i] / ikMax[i]), v = ikVel[i];
+      v.multiplyScalar(Math.pow(0.12, dt)); v.x += Math.sin(time * 0.7 + ikSeed[i] * 3) * 0.12 * dt; v.z += Math.cos(time * 0.6 + ikSeed[i] * 2) * 0.12 * dt;
+      rv2.set(ikPos[i * 3], ikPos[i * 3 + 1], ikPos[i * 3 + 2]); pushFromPointer(rv2, v, dt, 1.2, 5);
+      ikPos[i * 3] += v.x * dt; ikPos[i * 3 + 1] += (v.y + 0.05) * dt; ikPos[i * 3 + 2] += v.z * dt;
+      ikSize[i] = ikS0[i] + (ikS1[i] - ikS0[i]) * (1 - Math.pow(1 - age, 2.4));
+      var fade = Math.min(1, age / 0.04) * Math.pow(1 - age, 1.25), c = ikOrange[i] ? INK_ACC_S : INK_BASE_S;
+      ikCol[i * 3] = c.r; ikCol[i * 3 + 1] = c.g; ikCol[i * 3 + 2] = c.b;
+      ikAlpha[i] = fade * (ikOrange[i] ? 0.35 : (themeDark ? 0.7 : 0.62)); ikRim[i] = themeDark && !ikOrange[i] ? 0.55 : 0;
+    }
+    ["position", "color", "aSize", "aAlpha", "aRim", "aSeed"].forEach(function (n) { ikGeo.attributes[n].needsUpdate = true; });
+  }
+
+  /* --- 2 y 3. bolitas (gotas brillantes) y píxeles (cubos que se desintegran): cuerpos con física simple --- */
+  function Bits(geo, mat, count, opts) {
+    this.n = count; this.o = opts; this.im = new T.InstancedMesh(geo, mat, count); this.im.frustumCulled = false;
+    this.im.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(this.im);
+    this.p = []; this.v = []; this.ax = []; this.life = new Float32Array(count); this.max = new Float32Array(count); this.r = new Float32Array(count); this.acc = new Uint8Array(count); this.head = 0;
+    this.q = new T.Quaternion(); this.e = new T.Euler(); this.hid = new T.Matrix4().makeScale(0, 0, 0);
+    for (var i = 0; i < count; i++) { this.p.push(new T.Vector3()); this.v.push(new T.Vector3()); this.ax.push(new T.Vector3()); this.im.setMatrixAt(i, this.hid); this.im.setColorAt(i, new T.Color(1, 1, 1)); }
+  }
+  Bits.prototype.emit = function (n) {
+    var o = this.o;
+    for (var k = 0; k < n; k++) {
+      var i = this.head; this.head = (this.head + 1) % this.n;
+      rv2.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize();
+      this.p[i].copy(inkPt).addScaledVector(rv2, 0.04);
+      this.v[i].copy(inkDir).multiplyScalar(rnd(o.sp[0], o.sp[1])).addScaledVector(rv2, rnd(o.sp[0], o.sp[1]) * o.spread);
+      this.ax[i].set(rnd(-4, 4), rnd(-4, 4), rnd(-4, 4));
+      this.max[i] = this.life[i] = rnd(o.life[0], o.life[1]); this.r[i] = rnd(o.size[0], o.size[1]) * (Math.random() < 0.12 ? 1.5 : 1);
+      this.acc[i] = Math.random() < (themeDark ? 0.16 : 0.08) ? 1 : 0;
+    }
+  };
+  var mtx = new T.Matrix4(), sc3 = new T.Vector3(), dpair = new T.Vector3(), act = [];
+  Bits.prototype.update = function (dt, time) {
+    var o = this.o, i, j, k;
+    act.length = 0;
+    for (i = 0; i < this.n; i++) if (this.life[i] > 0) act.push(i);
+    for (k = 0; k < act.length; k++) {
+      i = act[k]; var v = this.v[i];
+      v.multiplyScalar(Math.pow(o.drag, dt)); v.y += o.buoy * dt;
+      pushFromPointer(this.p[i], v, dt, o.R, o.push);
+    }
+    if (o.collide) for (k = 0; k < act.length; k++) {      /* las gotas no se atraviesan: se empujan entre sí */
+      i = act[k];
+      for (var m = k + 1; m < act.length; m++) {
+        j = act[m]; dpair.subVectors(this.p[j], this.p[i]); var d = dpair.length(), md = (this.r[i] + this.r[j]) * 0.95;
+        if (d < md && d > 1e-5) { var push = (md - d) * 0.5 / d; this.p[i].addScaledVector(dpair, -push); this.p[j].addScaledVector(dpair, push); }
+      }
+    }
+    for (k = 0; k < act.length; k++) {
+      i = act[k];
+      this.p[i].addScaledVector(this.v[i], dt); this.life[i] -= dt;
+      var age = this.max[i] - this.life[i], s = this.r[i] * Math.min(1, age / 0.12);
+      if (this.life[i] < o.out) s *= Math.max(0, this.life[i] / o.out);
+      if (o.quant) { s = Math.round(s / o.quant) * o.quant; if (this.life[i] < o.out && Math.random() < 0.25) s = 0; }
+      if (this.life[i] <= 0 || s <= 0) { this.im.setMatrixAt(i, this.hid); continue; }
+      if (o.spin) { this.e.set(this.ax[i].x * age, this.ax[i].y * age, this.ax[i].z * age); this.q.setFromEuler(this.e); } else this.q.identity();
+      var wob = o.wobble ? 1 + 0.08 * Math.sin(time * 9 + i) : 1;
+      mtx.compose(this.p[i], this.q, sc3.set(s * wob, s / wob, s * wob)); this.im.setMatrixAt(i, mtx);
+      this.im.setColorAt(i, this.acc[i] ? INK_ACC : INK_DARK);
+    }
+    this.im.instanceMatrix.needsUpdate = true; if (this.im.instanceColor) this.im.instanceColor.needsUpdate = true;
+  };
+  var ballMat = new T.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0.5, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.2 });
+  var pixMat = new T.MeshStandardMaterial({ color: 0xffffff, metalness: 0.3, roughness: 0.5 });
+  var balls = new Bits(new T.SphereGeometry(1, 20, 14), ballMat, 300, { sp: [1.2, 3.6], spread: 0.9, life: [6, 10], size: [0.016, 0.045], drag: 0.18, buoy: 0.03, R: 1.1, push: 9, out: 0.8, collide: true, wobble: true });
+  var pixels = new Bits(new T.BoxGeometry(1.6, 1.6, 1.6), pixMat, 360, { sp: [1.2, 3.6], spread: 0.7, life: [2.2, 3.6], size: [0.025, 0.06], drag: 0.12, buoy: 0.06, R: 1.0, push: 7, out: 1.2, quant: 0.012, spin: true });
+
+  /* ================= ENTORNO: partículas en suspensión y burbujas, a varias profundidades ================= */
+  var envMode = "particulas", ND = 420, NBU = 46, NE = ND + NBU;
+  var ePos = new Float32Array(NE * 3), eSize = new Float32Array(NE), eAlpha = new Float32Array(NE), eKind = new Float32Array(NE), eSeed = new Float32Array(NE), eBase = new Float32Array(NE), eSpd = new Float32Array(NE);
+  var eVel = []; for (var ei = 0; ei < NE; ei++) eVel.push(new T.Vector3());
+  var EB = { x: 10, y0: -6, y1: 7, z0: -12, z1: 6 };
+  function seedEnv(i, fromBottom) {
+    var bub = i >= ND;
+    ePos[i * 3] = rnd(-EB.x, EB.x); ePos[i * 3 + 1] = fromBottom ? EB.y0 - rnd(0, 1) : rnd(EB.y0, EB.y1); ePos[i * 3 + 2] = rnd(EB.z0, EB.z1);
+    eKind[i] = bub ? 1 : 0; eSeed[i] = rnd(0, 6.28);
+    if (bub) { var big = Math.random() < 0.25; eSize[i] = big ? rnd(0.16, 0.3) : rnd(0.05, 0.13); eSpd[i] = rnd(0.25, 0.6) * (big ? 0.8 : 1.2); eBase[i] = rnd(0.5, 0.85); }
+    else { eSize[i] = Math.random() < 0.08 ? rnd(0.08, 0.16) : rnd(0.018, 0.045); eSpd[i] = rnd(0.02, 0.08); eBase[i] = rnd(0.25, 0.7); }
+    eVel[i].set(0, 0, 0);
+  }
+  for (ei = 0; ei < NE; ei++) seedEnv(ei, false);
+  var eGeo = new T.BufferGeometry();
+  eGeo.setAttribute("position", new T.BufferAttribute(ePos, 3)); eGeo.setAttribute("aSize", new T.BufferAttribute(eSize, 1));
+  eGeo.setAttribute("aAlpha", new T.BufferAttribute(eAlpha, 1)); eGeo.setAttribute("aKind", new T.BufferAttribute(eKind, 1)); eGeo.setAttribute("aSeed", new T.BufferAttribute(eSeed, 1));
+  var eMat = new T.ShaderMaterial({
+    uniforms: { uScale: { value: 1000 }, uCol: { value: new T.Color() }, uHi: { value: new T.Color() }, uCam: { value: 19 } },
+    vertexShader: "attribute float aSize; attribute float aAlpha; attribute float aKind; attribute float aSeed; varying float vA; varying float vK; varying float vS; varying float vBlur; uniform float uScale; uniform float uCam;" +
+      "void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); float d = -mv.z;" +
+      " float near = clamp((uCam - d) / 10.0, -1.0, 1.0);" +             /* > 0: más cerca que el calamar; < 0: más lejos */
+      " vBlur = aKind < 0.5 ? clamp(near, 0.0, 1.0) : 0.0;" +            /* el polvo cercano se ve desenfocado, como bokeh */
+      " vA = aAlpha * (0.35 + 0.65 * clamp(1.0 + near, 0.0, 1.0)); vK = aKind; vS = aSeed;" +
+      " gl_PointSize = max(1.0, aSize * (1.0 + vBlur * 2.5) * uScale / d); gl_Position = projectionMatrix * mv; }",
+    fragmentShader: "varying float vA; varying float vK; varying float vS; varying float vBlur; uniform vec3 uCol; uniform vec3 uHi;" +
+      "void main(){ vec2 c = gl_PointCoord - 0.5; float r = length(c); float a; vec3 col = uCol;" +
+      " if (vK < 0.5) { a = smoothstep(0.5, 0.5 * (1.0 - vBlur) * 0.6 + 0.05, r) * (1.0 - 0.55 * vBlur); }" +
+      " else { float rim = smoothstep(0.36, 0.47, r) * (1.0 - smoothstep(0.47, 0.5, r)); float fill = (1.0 - smoothstep(0.0, 0.47, r)) * 0.08;" +
+      "        float hl = 1.0 - smoothstep(0.0, 0.1, length(c - vec2(-0.17, -0.17))); a = rim * 0.9 + fill + hl * 0.8; col = mix(uCol, uHi, hl); }" +
+      " a *= vA; if (a < 0.01) discard; gl_FragColor = vec4(col, a); }",
+    transparent: true, depthWrite: false
+  });
+  var envPts = new T.Points(eGeo, eMat); envPts.frustumCulled = false; scene.add(envPts);
+  function envTheme(d) {
+    if (d) { eMat.uniforms.uCol.value.setRGB(0.62, 0.65, 0.68); eMat.uniforms.uHi.value.setRGB(1, 1, 1); }
+    else { eMat.uniforms.uCol.value.setRGB(0.3, 0.32, 0.34); eMat.uniforms.uHi.value.setRGB(1, 1, 1); }
+  }
+  var envShift = new T.Vector2(), ebv = new T.Vector3();
+  function updateEnv(dt, time) {
+    var showD = envMode === "ambos" || envMode === "particulas", showB = envMode === "ambos" || envMode === "burbujas";
+    envPts.visible = showD || showB;
+    if (!envPts.visible) return;
+    /* paralaje suave con el cursor: al mover todo el entorno, lo cercano se desplaza más en pantalla */
+    envShift.x += ((pOn ? -pNdc.x * 0.5 : 0) - envShift.x) * Math.min(1, dt * 1.5);
+    envShift.y += ((pOn ? -pNdc.y * 0.3 : 0) - envShift.y) * Math.min(1, dt * 1.5);
+    envPts.position.set(envShift.x, envShift.y, 0);
+    eMat.uniforms.uCam.value = camera.position.z;
+    for (var i = 0; i < NE; i++) {
+      var o = i * 3, bub = i >= ND;
+      if (bub) {
+        var v = eVel[i]; v.multiplyScalar(Math.pow(0.3, dt));
+        ebv.set(ePos[o] + envShift.x, ePos[o + 1] + envShift.y, ePos[o + 2]); pushFromPointer(ebv, v, dt, 1.0, 4);
+        ePos[o] += (Math.sin(time * 1.6 + eSeed[i] * 3) * 0.12 + v.x) * dt;
+        ePos[o + 1] += (eSpd[i] + v.y) * dt;
+        ePos[o + 2] += (Math.cos(time * 1.2 + eSeed[i]) * 0.06 + v.z) * dt;
+        if (ePos[o + 1] > EB.y1) seedEnv(i, true);
+        eAlpha[i] = showB ? eBase[i] * Math.min(1, (ePos[o + 1] - EB.y0 + 1) / 1.5) * Math.min(1, (EB.y1 - ePos[o + 1]) / 1.5) : 0;
+      } else {
+        ePos[o] += Math.sin(time * 0.21 + eSeed[i] * 5) * 0.03 * dt;
+        ePos[o + 1] += eSpd[i] * dt * (0.6 + 0.4 * Math.sin(time * 0.3 + eSeed[i]));
+        ePos[o + 2] += Math.cos(time * 0.17 + eSeed[i] * 2) * 0.03 * dt;
+        if (ePos[o + 1] > EB.y1) ePos[o + 1] = EB.y0;
+        eAlpha[i] = showD ? eBase[i] * (0.75 + 0.25 * Math.sin(time * 0.8 + eSeed[i] * 7)) : 0;
+      }
+    }
+    eGeo.attributes.position.needsUpdate = true; eGeo.attributes.aAlpha.needsUpdate = true; eGeo.attributes.aSize.needsUpdate = true;
+  }
+
+  function squirt() {
+    if (inkCool > 0) return;
+    inkCool = 1.2; inkLeft = 0.45; inkKick = 1;
+  }
+  function updateInk(dt, time, bodyObj) {
+    updatePointer(dt);
+    inkCool = Math.max(0, inkCool - dt); inkKick = Math.max(0, inkKick - dt * 0.9);
+    if (inkLeft > 0) {
+      inkLeft -= dt;
+      inkPt.set(0.3, -0.05, 0.25); bodyObj.localToWorld(inkPt);
+      inkDir.set(0.25, -1, 0.15).transformDirection(bodyObj.matrixWorld);
+      var early = inkLeft > 0.25;
+      if (inkMode === "nube") cloudPuff(early ? 16 : 7);
+      else if (inkMode === "mixta") { cloudPuff(early ? 9 : 4); balls.emit(early ? 11 : 4); }
+      else if (inkMode === "bolitas") balls.emit(early ? 16 : 6);
+      else pixels.emit(early ? 16 : 7);
+    }
+    updateCloud(dt, time); balls.update(dt, time); pixels.update(dt, time);
+    updateEnv(dt, time);
+  }
+
+  function add(parent, geo, mat) { var m = new T.Mesh(geo, mat); parent.add(m); return m; }
+  var root = new T.Group(); scene.add(root);
+  var v3 = new T.Vector3(), n3 = new T.Vector3(), q = new T.Quaternion(), m4 = new T.Matrix4(), sc = new T.Vector3();
+
+  /* ================= constructor de un modelo ================= */
+  function build(K) {
+    var MANTLE = K.mantle, HEAD = K.head, GAP = 0.03;
+    var body = new T.Group(), mantle = new T.Group(), head = new T.Group(); body.add(mantle); body.add(head);
+    mantle.position.y = K.headTop + 0.1;
+    var swim = new Swim(K), ups = [];
+
+    /* ----- manto ----- */
+    add(mantle, new T.LatheGeometry(MANTLE.getPoints(60), 72), dark);
+    /* cada fila de placas es un anillo propio que puede girar sobre el eje del manto */
+    var ribGeos = [], rowData = K.rows.map(function () { return { plates: [], plates2: [], hatch: [], vents: [], glowG: [], decal: [], rivets: [], keel: [] }; });
+    K.rows.forEach(function (rw, ri) {
+      var n = rw[2], step = PI * 2 / n, off = (ri % 2) * step / 2 + 0.2, RD = rowData[ri];
+      for (var c = 0; c < n; c++) {
+        var f0 = off + c * step + GAP / 2, f1 = off + (c + 1) * step - GAP / 2, lift = 0.03 + ri * 0.004;
+        var vent = K.vents.some(function (v) { return v[0] === ri && v[1] === c; });
+        if (vent) {
+          for (var s = 0; s < 5; s++) {
+            var a0 = rw[0] + (rw[1] - rw[0]) * (0.08 + s * 0.18), a1 = a0 + (rw[1] - rw[0]) * 0.1;
+            RD.vents.push(plate(MANTLE, a0, a1, f0 + 0.04, f1 - 0.04, { lift: 0.022, thick: 0.02, bevel: 0.004, pillow: 0, ns: 2 }));
+          }
+          RD.glowG.push(gridGeo(8, 4, function (w, s2, v) { surf(MANTLE, rw[0] + (rw[1] - rw[0]) * (0.05 + 0.9 * s2), f0 + 0.03 + (f1 - f0 - 0.06) * w, 0.004, v); }));
+          continue;
+        }
+        (((ri + c) % 5 === 2) ? RD.plates2 : RD.plates).push(plate(MANTLE, rw[0], rw[1], f0, f1, { lift: lift }));
+        if ((ri * 3 + c) % 4 === 1 && !(K.decal[0] === ri && K.decal[1] === c)) {
+          RD.hatch.push(plate(MANTLE, rw[0] + (rw[1] - rw[0]) * 0.25, rw[0] + (rw[1] - rw[0]) * 0.75, f0 + (f1 - f0) * 0.22, f0 + (f1 - f0) * 0.62, { lift: lift + 0.016, thick: 0.02, bevel: 0.006, pillow: 0.002, ns: 3, nw: 4 }));
+        }
+        if (K.decal[0] === ri && K.decal[1] === c) {
+          var du0 = rw[0] + (rw[1] - rw[0]) * 0.3, du1 = rw[0] + (rw[1] - rw[0]) * 0.62, ff0 = f0 + (f1 - f0) * 0.12, ff1 = f0 + (f1 - f0) * 0.88;
+          RD.decal.push(gridGeo(10, 3, function (w, s2, v) { surf(MANTLE, du0 + (du1 - du0) * s2, ff0 + (ff1 - ff0) * w, lift + 0.0062 * Math.sin(PI * (0.3 + 0.32 * s2)) * Math.sin(PI * (0.12 + 0.76 * w)) + 0.002, v); }, true));
+        }
+        [[0.12, 0.1], [0.12, 0.9], [0.88, 0.1], [0.88, 0.9], [0.5, 0.06], [0.5, 0.94]].forEach(function (k) {
+          var u = rw[0] + (rw[1] - rw[0]) * k[0], f = f0 + (f1 - f0) * k[1];
+          RD.rivets.push([surf(MANTLE, u, f, lift + 0.004, new T.Vector3()), surfNormal(MANTLE, u, f, new T.Vector3())]);
+        });
+      }
+      var ub = rw[1] + 0.0075; MANTLE.getPoint(ub, _p);
+      var rib = new T.TorusGeometry(_p.x + 0.012, 0.011, 6, 96); rib.rotateX(PI / 2); rib.translate(0, _p.y, 0); ribGeos.push(rib);
+    });
+    if (K.keel) {
+      var KF = 0.2 + PI, top = K.rows[K.rows.length - 1][1], nk = 9;
+      for (var kq = 0; kq < nk; kq++) {
+        var ku = 0.05 + kq * (top - 0.05) / nk, ku1 = ku + (top - 0.05) / nk * 0.85, km = (ku + ku1) / 2, kr = 0;
+        K.rows.forEach(function (rw, ri) { if (km >= rw[0] - 0.01) kr = ri; });
+        rowData[kr].keel.push(plate(MANTLE, ku, ku1, KF - 0.06, KF + 0.06, { lift: 0.075, thick: 0.05, bevel: 0.01, pillow: 0, ns: 4, nw: 3 }));
+      }
+    }
+    add(mantle, merge(ribGeos), steel);
+    var rivGeo = new T.CylinderGeometry(0.011, 0.013, 0.012, 8), rowGroups = [];
+    rowData.forEach(function (RD) {
+      var g = new T.Group(); mantle.add(g); rowGroups.push(g);
+      if (RD.plates.length) add(g, merge(RD.plates), armor);
+      if (RD.plates2.length) add(g, merge(RD.plates2), armor2);
+      if (RD.hatch.length) add(g, merge(RD.hatch), armor2);
+      if (RD.vents.length) add(g, merge(RD.vents), dark);
+      if (RD.glowG.length) add(g, merge(RD.glowG), glow);
+      RD.decal.forEach(function (dg) { add(g, dg, decalMat); });
+      if (RD.keel.length) add(g, merge(RD.keel), steel);
+      if (RD.rivets.length) {
+        var im = new T.InstancedMesh(rivGeo, steel, RD.rivets.length);
+        RD.rivets.forEach(function (r, i) { q.setFromUnitVectors(UP, r[1]); m4.compose(r[0], q, sc.set(1, 1, 1)); im.setMatrixAt(i, m4); });
+        g.add(im);
+      }
+    });
+    /* giros asíncronos: cada anillo espera un tiempo al azar y gira una o dos placas, con un pequeño rebote mecánico */
+    function easeBack(t) { var c1 = 1.5, x = t - 1; return 1 + (c1 + 1) * x * x * x + c1 * x * x; }
+    var spinners = rowGroups.map(function (g, ri) { return { g: g, from: 0, to: 0, t: 1, dur: 0.8, wait: 1.2 + Math.random() * 4 + ri * 0.5, step: PI * 2 / K.rows[ri][2] }; });
+    var lastSpinT = null;
+    function startSpin(sp, dir) {
+      var k = (dir || (Math.random() < 0.5 ? -1 : 1)) * (Math.random() < 0.7 ? 1 : 2);
+      sp.from = sp.g.rotation.y; sp.to = sp.from + k * sp.step; sp.t = 0; sp.dur = 0.55 + 0.25 * Math.abs(k); sp.wait = 2.5 + Math.random() * 6;
+      return k > 0 ? 1 : -1;
+    }
+    ups.push(function (time) {
+      var dt = lastSpinT == null ? 0 : Math.max(0, Math.min(0.05, time - lastSpinT)); lastSpinT = time;
+      spinners.forEach(function (sp, ri) {
+        if (sp.t < 1) { sp.t = Math.min(1, sp.t + dt / sp.dur); sp.g.rotation.y = sp.from + (sp.to - sp.from) * easeBack(sp.t); return; }
+        sp.wait -= dt;
+        if (sp.wait <= 0) {
+          var dir = startSpin(sp);
+          if (Math.random() < 0.3) {          /* a veces la ola de giros baja por los anillos vecinos */
+            for (var k = 1; k <= 2 && ri + k < spinners.length; k++) { var nx = spinners[ri + k]; if (nx.t >= 1) nx.wait = 0.14 * k, nx.cascade = -dir; }
+          }
+          if (sp.cascade) { sp.to = sp.from + sp.cascade * sp.step; sp.cascade = 0; }
+        }
+      });
+    });
+    var capU = K.rows[K.rows.length - 1][1] + 0.015;
+    add(mantle, new T.LatheGeometry((function () { var a = []; for (var k = 0; k <= 16; k++) { surf(MANTLE, capU + (1 - capU) * k / 16, 0, 0.026, v3); a.push(new T.Vector2(Math.max(v3.x, 0.0005), v3.y)); } return a; })(), 64), steel);
+    MANTLE.getPoint(capU, _p);
+    var capRing = new T.TorusGeometry(_p.x + 0.02, 0.009, 6, 80); capRing.rotateX(PI / 2); capRing.translate(0, _p.y + 0.01, 0); add(mantle, capRing, glow);
+    MANTLE.getPoint(1, _p); var nub = add(mantle, new T.CylinderGeometry(0.03, 0.045, 0.08, 6), dark); nub.position.y = _p.y + 0.05;
+
+    /* ----- aletas del calamar: placa extruida con costillas, aletean ----- */
+    if (K.fins) {
+      [0, PI].forEach(function (phi) {
+        var holder = new T.Group(); holder.rotation.y = -phi; mantle.add(holder);
+        var ua = 0.48, ub2 = 0.95, edge = [], k;
+        for (k = 0; k <= 12; k++) { var u = ub2 - (ub2 - ua) * k / 12; MANTLE.getPoint(u, _p); edge.push([_p.x - 0.01, _p.y]); }
+        MANTLE.getPoint(ua, _p); var r0 = _p.x, y0 = _p.y; MANTLE.getPoint(0.7, _p); var rm = _p.x, ym = _p.y; MANTLE.getPoint(ub2, _p); var r1 = _p.x, y1 = _p.y;
+        var outer = [[r0 + 0.05, y0 - 0.02], [rm + 0.92, ym - 0.18], [rm + 1.0, ym + 0.02], [r1 + 0.22, y1 - 0.02]];
+        var sh = new T.Shape(); sh.moveTo(edge[0][0], edge[0][1]);
+        for (k = 1; k < edge.length; k++) sh.lineTo(edge[k][0], edge[k][1]);
+        outer.forEach(function (p) { sh.lineTo(p[0], p[1]); }); sh.lineTo(edge[0][0], edge[0][1]);
+        var fg = new T.ExtrudeGeometry(sh, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 1, curveSegments: 4 });
+        fg.translate(0, 0, -0.015);
+        var pivot = new T.Group(); pivot.position.x = rm; holder.add(pivot);
+        fg.translate(-rm, 0, 0);
+        add(pivot, fg, armor2);
+        /* costillas y canto */
+        var ribs = [], root0 = new T.Vector3(), tipv = new T.Vector3();
+        for (k = 0; k < 6; k++) {
+          var uu = 0.52 + k * 0.075; MANTLE.getPoint(uu, _p); root0.set(_p.x - rm + 0.02, _p.y, 0);
+          var s = k / 5, ex = (1 - s) * (outer[1][0]) + s * outer[3][0], ey = (1 - s) * outer[1][1] + s * outer[3][1];
+          if (k === 2 || k === 3) { ex = outer[2][0] - (k - 2) * 0.15; ey = outer[2][1] - (3 - k) * 0.12; }
+          tipv.set(ex - rm - 0.05, ey, 0);
+          ribs.push(rod(root0.clone().setZ(0.027), tipv.clone().setZ(0.027), 0.009, 6), rod(root0.clone().setZ(-0.027), tipv.clone().setZ(-0.027), 0.009, 6));
+        }
+        add(pivot, merge(ribs), steel);
+        var edgeG = []; for (k = 0; k < outer.length - 1; k++) edgeG.push(rod(new T.Vector3(outer[k][0] - rm, outer[k][1], 0), new T.Vector3(outer[k + 1][0] - rm, outer[k + 1][1], 0), 0.012, 6));
+        add(pivot, merge(edgeG), glow);
+        ups.push(function (time, phase) { pivot.rotation.y = 0.32 * Math.sin(time * 2.6 + phi) + 0.12 * Math.sin(phase * PI * 2); });
+      });
+    }
+
+    /* ----- cuello: anillo de actuadores entre cabeza y manto ----- */
+    HEAD.getPoint(1, _p); var neckR = Math.min(_p.x, K.mantle.getPoint(0).x) * 0.82, ny0 = K.headTop - 0.02, ny1 = K.headTop + 0.12;
+    add(head, new T.CylinderGeometry(neckR * 0.8, neckR * 0.8, ny1 - ny0 + 0.04, 24), dark).position.y = (ny0 + ny1) / 2;
+    var neck = [];
+    for (var nk2 = 0; nk2 < 14; nk2++) {
+      var an = nk2 / 14 * PI * 2;
+      neck.push(rod(new T.Vector3(Math.cos(an) * neckR, ny0, Math.sin(an) * neckR), new T.Vector3(Math.cos(an) * neckR, ny1, Math.sin(an) * neckR), nk2 % 2 ? 0.014 : 0.022, 8));
+    }
+    add(head, merge(neck), steel);
+    var nr2 = new T.TorusGeometry(neckR + 0.02, 0.012, 6, 64); nr2.rotateX(PI / 2); nr2.translate(0, (ny0 + ny1) / 2, 0); add(head, nr2, glow);
+
+    /* ----- cabeza ----- */
+    add(head, new T.LatheGeometry(HEAD.getPoints(40), 64), dark);
+    var EYES = [PI / 2, -PI / 2], hp = [], es = K.eyeSize;
+    [[0.04, 0.46], [0.52, 0.97]].forEach(function (rw, ri) {
+      var n = 8, step = PI * 2 / n, off = ri * step / 2;
+      for (var c = 0; c < n; c++) {
+        var f0 = off + c * step + GAP / 2, f1 = off + (c + 1) * step - GAP / 2, fm = (f0 + f1) / 2;
+        if (EYES.some(function (e) { return Math.abs(Math.atan2(Math.sin(fm - e), Math.cos(fm - e))) < 0.5 * es; })) continue;
+        hp.push(plate(HEAD, rw[0], rw[1], f0, f1, { lift: 0.026, thick: 0.03 }));
+      }
+    });
+    add(head, merge(hp), armor);
+    EYES.forEach(function (e) {
+      surf(HEAD, K.eyeU, e, 0.0, v3); surfNormal(HEAD, K.eyeU, e, n3);
+      var eye = new T.Group(); eye.position.copy(v3); eye.quaternion.setFromUnitVectors(UP, n3); eye.scale.setScalar(es); head.add(eye);
+      add(eye, new T.LatheGeometry(V2([[0.0, -0.02], [0.2, -0.02], [0.215, 0.02], [0.205, 0.07], [0.175, 0.085], [0.17, 0.06]]), 48), steel);
+      var barrel = new T.CylinderGeometry(0.16, 0.168, 0.08, 40, 1, true); barrel.translate(0, 0.07, 0); add(eye, barrel, dark);
+      var knurl = []; for (var kk = 0; kk < 24; kk++) { var ak = kk / 24 * PI * 2; knurl.push(rod(new T.Vector3(Math.cos(ak) * 0.2, 0.0, Math.sin(ak) * 0.2), new T.Vector3(Math.cos(ak) * 0.2, 0.05, Math.sin(ak) * 0.2), 0.009, 4)); }
+      add(eye, merge(knurl), dark);
+      [0.155, 0.125, 0.095].forEach(function (r, i) { var g = new T.TorusGeometry(r, 0.006, 6, 48); g.rotateX(PI / 2); g.translate(0, 0.1 - i * 0.012, 0); add(eye, g, i === 1 ? dark : steel); });
+      var lens = new T.SphereGeometry(0.12, 40, 16, 0, PI * 2, 0, PI / 2); lens.scale(1, 0.45, 1); lens.translate(0, 0.07, 0); add(eye, lens, glass);
+      var iris = new T.TorusGeometry(0.035, 0.008, 6, 32); iris.rotateX(PI / 2); iris.translate(0, 0.124, 0); add(eye, iris, glow);
+      add(head, plate(HEAD, Math.min(0.95, K.eyeU + 0.08 * es), Math.min(0.99, K.eyeU + 0.3 * es), e - 0.5 * es, e + 0.5 * es, { lift: 0.04, thick: 0.04, bevel: 0.014 }), armor2);
+    });
+    var collar = new T.TorusGeometry(0.33, 0.045, 10, 64); collar.rotateX(PI / 2); collar.translate(0, -0.39, 0); add(head, collar, dark);
+    var collar2 = new T.TorusGeometry(0.36, 0.012, 6, 64); collar2.rotateX(PI / 2); collar2.translate(0, -0.35, 0); add(head, collar2, steel);
+
+    /* ----- brazos ----- */
+    var NA = swim.arms.length, STEP = 3, SEGJ = []; for (var sj = 2; sj <= NP - 8; sj += STEP) SEGJ.push(sj);
+    var NSEG = SEGJ.length, tubes = [];
+    swim.arms.forEach(function (a) {
+      var c1 = new Tube(a, 12, rubber, function (t, arm) { return armR(t, arm) * 0.74; }); body.add(c1.mesh); tubes.push(c1);
+      if (!a.club) {
+        var c2 = new Tube(a, 6, steel, function (t) { return 0.011 * (1 - 0.6 * t); }, 1, 0, 70); body.add(c2.mesh); tubes.push(c2);
+        var c3 = new Tube(a, 6, dark, function (t) { return 0.011 * (1 - 0.6 * t); }, -1, 0, 70); body.add(c3.mesh); tubes.push(c3);
+      }
+    });
+    var sleeveG = new T.LatheGeometry(V2([[0.8, -0.5], [1.0, -0.4], [1.05, 0], [1.0, 0.4], [0.8, 0.5]]), 16);
+    var scaleG = merge([new T.CylinderGeometry(1.14, 1.26, 1, 14, 1, true, -1.25, 2.5), new T.CylinderGeometry(1.06, 1.18, 1, 14, 1, true, -1.25, 2.5)]); scaleG.translate(0, 0.08, 0);
+    var cupG = new T.LatheGeometry(V2([[0.0, 0.0], [0.62, 0.0], [0.95, 0.22], [1.0, 0.42], [0.82, 0.5], [0.62, 0.34], [0.0, 0.3]]), 14);
+    var sleeveIM = new T.InstancedMesh(sleeveG, steel, NSEG * NA), scaleIM = new T.InstancedMesh(scaleG, armor, NSEG * NA), cupIM = new T.InstancedMesh(cupG, dark, NSEG * NA * 2);
+    var ledIM = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), glow, NA * 4);
+    var barrelG = new T.CylinderGeometry(1, 1, 1, 12); barrelG.translate(0, 0.5, 0);
+    var pBarrel = new T.InstancedMesh(barrelG, dark, NA), pRod = new T.InstancedMesh(barrelG, steel, NA), pJoint = new T.InstancedMesh(new T.SphereGeometry(1, 12, 8), steel, NA * 2);
+    var sockIM = new T.InstancedMesh(new T.CylinderGeometry(1, 1.08, 1, 6), steel, NA);
+    var IMS = [sleeveIM, scaleIM, cupIM, ledIM, pBarrel, pRod, pJoint, sockIM];
+    IMS.forEach(function (im) { im.frustumCulled = false; im.instanceMatrix.setUsage(T.DynamicDrawUsage); body.add(im); });
+    var basis = new T.Matrix4(), PA = new T.Vector3(), PB = new T.Vector3(), dir = new T.Vector3(), ctr = new T.Vector3(), hidden = new T.Matrix4().makeScale(0, 0, 0);
+    var PJ = 12;
+    ups.push(function () {
+      var n = 0, nc = 0, nl = 0;
+      tubes.forEach(function (tb) { tb.update(); });
+      for (var ai = 0; ai < NA; ai++) {
+        var a = swim.arms[ai];
+        for (var k = 0; k < NSEG; k++) {
+          var j = SEGJ[k], t = j / (NP - 1), r = armR(t, a), h = a.len / (NP - 1) * (1.25 - 0.5 * t) * STEP;
+          var N = a.N[j], Tn = a.T[j], B = a.B[j];
+          basis.makeBasis(B, Tn, N); q.setFromRotationMatrix(basis);
+          var bare = a.club && t < 0.74;               /* el tentáculo es liso hasta la maza */
+          if (bare) { sleeveIM.setMatrixAt(n, k % 3 ? hidden : m4.compose(a.pts[j], q, sc.set(r * 1.15, h * 0.3, r * 1.15))); scaleIM.setMatrixAt(n, hidden); }
+          else { m4.compose(a.pts[j], q, sc.set(r, h * 0.34, r)); sleeveIM.setMatrixAt(n, m4); m4.compose(a.pts[j], q, sc.set(r, h * 0.7, r)); scaleIM.setMatrixAt(n, m4); }
+          /* ventosas: una fila, dos en la maza */
+          var rows = (a.club && t >= 0.74) ? [-0.45, 0.45] : (bare ? [] : [0]);
+          for (var rr = 0; rr < 2; rr++) {
+            if (rr >= rows.length) { cupIM.setMatrixAt(nc++, hidden); continue; }
+            var off = rows[rr]; n3.copy(N).multiplyScalar(-Math.cos(off)).addScaledVector(B, Math.sin(off)).normalize();
+            ctr.copy(a.pts[j]).addScaledVector(n3, r * 0.98); q.setFromUnitVectors(UP, n3);
+            var cs = r * (rows.length > 1 ? 0.42 : 0.5); m4.compose(ctr, q, sc.set(cs, cs, cs)); cupIM.setMatrixAt(nc++, m4);
+          }
+          if (k % 7 === 3 && nl < NA * 4 && !a.club) {
+            basis.makeBasis(B, Tn, N); q.setFromRotationMatrix(basis);
+            ctr.copy(a.pts[j]).addScaledVector(N, r * 1.27); m4.compose(ctr, q, sc.set(r * 0.5, h * 0.22, r * 0.1)); ledIM.setMatrixAt(nl++, m4);
+          }
+          n++;
+        }
+        q.setFromUnitVectors(UP, a.T[1]); m4.compose(a.pts[1], q, sc.set(armR(0, a) * 1.18, 0.08, armR(0, a) * 1.18)); sockIM.setMatrixAt(ai, m4);
+        if (a.club) { pBarrel.setMatrixAt(ai, hidden); pRod.setMatrixAt(ai, hidden); pJoint.setMatrixAt(ai * 2, hidden); pJoint.setMatrixAt(ai * 2 + 1, hidden); continue; }
+        var r0 = armR(PJ / (NP - 1), a);
+        PA.set(a.R.x * 0.45, -0.26, a.R.z * 0.45); PB.copy(a.pts[PJ]).addScaledVector(a.N[PJ], r0 * 1.35);
+        dir.subVectors(PB, PA); var L = dir.length(); dir.multiplyScalar(1 / L); q.setFromUnitVectors(UP, dir);
+        m4.compose(PA, q, sc.set(0.03, L * 0.58, 0.03)); pBarrel.setMatrixAt(ai, m4);
+        ctr.copy(PB).addScaledVector(dir, -L * 0.62); m4.compose(ctr, q, sc.set(0.016, L * 0.62, 0.016)); pRod.setMatrixAt(ai, m4);
+        m4.compose(PA, q, sc.set(0.04, 0.04, 0.04)); pJoint.setMatrixAt(ai * 2, m4);
+        m4.compose(PB, q, sc.set(0.028, 0.028, 0.028)); pJoint.setMatrixAt(ai * 2 + 1, m4);
+      }
+      for (; nl < NA * 4; nl++) ledIM.setMatrixAt(nl, hidden);
+      IMS.forEach(function (im) { im.instanceMatrix.needsUpdate = true; });
+    });
+
+    /* ----- cables entre cabeza y brazos (conectados) ----- */
+    var wires = new T.Group(); body.add(wires);
+    var conn = [], plugA = [], plugIM;
+    swim.arms.forEach(function (a, i) {
+      if (a.club) return;
+      var list = i % 2 === 0 ? [[-0.2, 1, 0.022, rubber], [0.24, -1, 0.013, sheath]] : [[0.18, -1, 0.019, rubber]];
+      list.forEach(function (c, ci) {
+        var phi = a.th + c[0], A = surf(HEAD, 0.13, phi, 0.03, new T.Vector3()), nA = surfNormal(HEAD, 0.13, phi, new T.Vector3());
+        var cab = new Cable(20, 8, c[2], c[3]); wires.add(cab.mesh);
+        conn.push({ a: a, cab: cab, A: A, nA: nA, side: c[1], j: 18 + ((i + ci * 2) % 4) * 4, sag: 0.14 + 0.06 * ((i + ci) % 3) });
+        var pg = new T.CylinderGeometry(c[2] * 1.7, c[2] * 1.9, 0.07, 10); pg.translate(0, 0.02, 0);
+        pg.applyMatrix4(new T.Matrix4().compose(A, new T.Quaternion().setFromUnitVectors(UP, nA), new T.Vector3(1, 1, 1))); plugA.push(pg);
+      });
+    });
+    if (plugA.length) add(wires, merge(plugA), steel);
+    plugIM = new T.InstancedMesh(new T.CylinderGeometry(1, 1.15, 1, 10), steel, conn.length); plugIM.frustumCulled = false; plugIM.instanceMatrix.setUsage(T.DynamicDrawUsage); wires.add(plugIM);
+    var P1 = new T.Vector3(), P2 = new T.Vector3(), P3 = new T.Vector3(), dn = new T.Vector3();
+    ups.push(function () {
+      if (!fxOn) return;
+      conn.forEach(function (c, ci) {
+        var a = c.a, j = c.j, r = armR(j / (NP - 1), a);
+        P3.copy(a.pts[j]).addScaledVector(a.B[j], c.side * r * 1.08).addScaledVector(a.N[j], r * 0.45);
+        P1.copy(c.A).addScaledVector(c.nA, 0.38);
+        P2.copy(P3).addScaledVector(a.T[j], -0.32).addScaledVector(a.N[j], 0.12);
+        dn.set(0, -1, 0);
+        for (var k = 0; k < c.cab.S; k++) { var t = k / (c.cab.S - 1); bezier(c.A, P1, P2, P3, t, c.cab.pts[k]).addScaledVector(dn, c.sag * Math.sin(PI * t)); }
+        c.cab.build();
+        q.setFromUnitVectors(UP, a.T[j]); m4.compose(P3, q, sc.set(c.cab.r * 1.8, 0.06, c.cab.r * 1.8)); plugIM.setMatrixAt(ci, m4);
+      });
+      plugIM.instanceMatrix.needsUpdate = true;
+    });
+
+    /* ----- cables sueltos: cuelgan y se mecen (simulación con inercia, en coordenadas del mundo) ----- */
+    var loose = [], LDEF = [[0.15, 1.0, 0.026], [PI * 0.95, 0.75, 0.021], [PI * 1.55, 1.25, 0.03]];
+    LDEF.forEach(function (d, li) {
+      var phi = d[0], A = surf(HEAD, 0.2, phi, 0.025, new T.Vector3()), nA = surfNormal(HEAD, 0.2, phi, new T.Vector3());
+      var S = 16, cab = new Cable(S, 7, d[2], li === 1 ? sheath : rubber, 0.15); scene.add(cab.mesh);
+      var tipG = merge([rod(new T.Vector3(0, 0, 0), new T.Vector3(0, 0.05, 0), d[2] * 0.55, 8), rod(new T.Vector3(0, 0.03, 0), new T.Vector3(0.012, 0.075, 0.004), 0.0035, 4), rod(new T.Vector3(0, 0.03, 0), new T.Vector3(-0.01, 0.07, 0.01), 0.0035, 4), rod(new T.Vector3(0, 0.03, 0), new T.Vector3(0.002, 0.072, -0.013), 0.0035, 4)]);
+      var tip = new T.Mesh(tipG, copper); scene.add(tip);
+      var plugG = new T.CylinderGeometry(d[2] * 1.7, d[2] * 1.9, 0.07, 10); plugG.translate(0, 0.02, 0);
+      plugG.applyMatrix4(new T.Matrix4().compose(A, new T.Quaternion().setFromUnitVectors(UP, nA), new T.Vector3(1, 1, 1))); add(wires, plugG, steel);
+      var cur0 = [], prev = []; for (var k = 0; k < S; k++) { cur0.push(new T.Vector3()); prev.push(new T.Vector3()); }
+      loose.push({ A: A, nA: nA, len: d[1], cab: cab, tip: tip, cur: cur0, prev: prev, init: true, timer: rnd(0.3, 1.5) + li * 0.7, burst: 0 });
+    });
+    /* chispa también en una conexión dañada */
+    var jc = conn[2] || conn[0];
+    var wA = new T.Vector3(), wN = new T.Vector3(), g3 = new T.Vector3(), tv = new T.Vector3(), nm3 = new T.Matrix3();
+    var junction = { timer: 1.2, burst: 0 };
+    function post(dt, time) {
+      if (!fxOn) return;
+      dt = Math.max(0.001, Math.min(dt, 0.05));
+      nm3.getNormalMatrix(head.matrixWorld);
+      loose.forEach(function (L) {
+        var S = L.cab.S, seg = L.len / (S - 1), c = L.cur, p = L.prev, k;
+        wA.copy(L.A); head.localToWorld(wA); wN.copy(L.nA).applyMatrix3(nm3).normalize();
+        if (L.init) { for (k = 0; k < S; k++) { c[k].copy(wA).addScaledVector(wN, seg * Math.min(k, 1)); if (k > 1) c[k].y -= seg * (k - 1); p[k].copy(c[k]); } L.init = false; }
+        c[0].copy(wA); c[1].copy(wA).addScaledVector(wN, seg); p[0].copy(c[0]); p[1].copy(c[1]);
+        for (k = 2; k < S; k++) {
+          g3.subVectors(c[k], p[k]).multiplyScalar(0.965); p[k].copy(c[k]);
+          c[k].add(g3); c[k].y -= 2.2 * dt * dt;
+          c[k].x += Math.sin(time * 1.3 + k * 0.4 + L.len * 5) * 0.12 * dt * dt * k; c[k].z += Math.cos(time * 1.1 + k * 0.3) * 0.12 * dt * dt * k;
+        }
+        for (var it = 0; it < 10; it++) for (k = 1; k < S - 1; k++) {
+          g3.subVectors(c[k + 1], c[k]); var dl = g3.length() || 1e-6, diff = (dl - seg) / dl;
+          if (k === 1) c[k + 1].addScaledVector(g3, -diff); else { c[k].addScaledVector(g3, diff * 0.5); c[k + 1].addScaledVector(g3, -diff * 0.5); }
+        }
+        for (k = 0; k < S; k++) L.cab.pts[k].copy(c[k]);
+        L.cab.build();
+        tv.subVectors(c[S - 1], c[S - 2]).normalize();
+        L.tip.position.copy(c[S - 1]); L.tip.quaternion.setFromUnitVectors(UP, tv);
+        /* chispazos: ráfagas cortas a intervalos irregulares */
+        L.timer -= dt;
+        if (L.timer <= 0) { L.burst = rnd(0.08, 0.28); L.timer = rnd(0.9, 3.2); g3.copy(c[S - 1]).addScaledVector(tv, 0.07); emit(g3, tv, 18, true); }
+        if (L.burst > 0) { L.burst -= dt; g3.copy(c[S - 1]).addScaledVector(tv, 0.07); emit(g3, tv, Math.random() < 0.5 ? 3 : 2, Math.random() < 0.15); }
+      });
+      if (jc) {
+        junction.timer -= dt;
+        if (junction.timer <= 0 || junction.burst > 0) {
+          var pts = jc.cab.pts, wp = g3.copy(pts[pts.length - 2]); body.localToWorld(wp);
+          tv.copy(jc.a.N[jc.j]).transformDirection(body.matrixWorld);
+          if (junction.timer <= 0) { junction.burst = rnd(0.06, 0.2); junction.timer = rnd(1.8, 4.5); emit(wp, tv, 14, true); }
+          else { junction.burst -= dt; emit(wp, tv, 2, false); }
+        }
+      }
+    }
+    function setFx(on, active) {
+      wires.visible = on;
+      loose.forEach(function (L) { L.cab.mesh.visible = L.tip.visible = on && active; if (!(on && active)) L.init = true; });
+    }
+
+    var bodyPick = [];
+    [mantle, head].forEach(function (g) { g.traverse(function (o) { if (o.isMesh && !o.isInstancedMesh && o.material !== glow && o.material !== decalMat) bodyPick.push(o); }); });
+    return { K: K, body: body, mantle: mantle, head: head, bodyPick: bodyPick, swim: swim, post: post, setFx: setFx, update: function (time, phase, dt) { swim.update(time, phase, dt); ups.forEach(function (f) { f(time, phase); }); } };
+  }
+
+  /* ================= selección de modelo ================= */
+  var models = {}, cur = null, fxOn = true;
+  var kname = document.getElementById("kname"), kdesc = document.getElementById("kdesc"), segBtns = document.querySelectorAll("[data-kind]");
+  function show(kind) {
+    if (!models[kind]) { models[kind] = build(KINDS[kind]); root.add(models[kind].body); }
+    Object.keys(models).forEach(function (k) { models[k].body.visible = k === kind; models[k].setFx(fxOn, k === kind); });
+    cur = models[kind]; kname.textContent = KINDS[kind].name; kdesc.textContent = KINDS[kind].desc;
+    segBtns.forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-kind") === kind)); });
+  }
+  segBtns.forEach(function (b) { b.addEventListener("click", function () { show(b.getAttribute("data-kind")); }); });
+  var fxBtns = document.querySelectorAll("[data-fx]");
+  function setFxMode(on) {
+    fxOn = on; sparks.visible = on; if (!on) { for (var i = 0; i < SPK; i++) spLife[i] = 0; sparkLight.intensity = 0; lightAmt = 0; }
+    fxBtns.forEach(function (b) { b.setAttribute("aria-pressed", String((b.getAttribute("data-fx") === "on") === on)); });
+    Object.keys(models).forEach(function (k) { models[k].setFx(on, models[k] === cur); });
+  }
+  fxBtns.forEach(function (b) { b.addEventListener("click", function () { setFxMode(b.getAttribute("data-fx") === "on"); }); });
+  var hashParts = (location.hash || "").replace("#", "").split("-"), startKind = hashParts[0];
+  if (hashParts[1] === "limpio") fxOn = false;
+  show(KINDS[startKind] ? startKind : "calamar"); setFxMode(fxOn);
+
+  var themeDark = null;
+  function applyTheme() {
+    var d = isDark(); if (d === themeDark) return; themeDark = d;
+    scene.environment = d ? ENV.dark : ENV.light;
+    hemi.intensity = d ? 0.5 : 0.7; key.intensity = d ? 1.5 : 1.2; rim.intensity = d ? 1.8 : 0.7;
+    renderer.toneMappingExposure = d ? 1.1 : 0.95;
+    applyColors(d); sparkTheme(d); syncBtn();
+  }
+  applyTheme();
+  if (window.MutationObserver) new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  if (window.matchMedia) { var mq = matchMedia("(prefers-color-scheme: dark)"); if (mq.addEventListener) mq.addEventListener("change", applyTheme); }
+
+  var yaw = 0.5, vyaw = 0, pitch = 0, drag = null, moved = 0, tapRay = new T.Raycaster(), tapNdc = new T.Vector2();
+  function ndcOf(e, out) { var b = canvas.getBoundingClientRect(); return out.set((e.clientX - b.left) / b.width * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1); }
+  canvas.addEventListener("pointerdown", function (e) { drag = [e.clientX, e.clientY]; moved = 0; try { canvas.setPointerCapture(e.pointerId); } catch (err) {} });
+  canvas.addEventListener("pointermove", function (e) {
+    ndcOf(e, pNdc); pOn = true;
+    if (!drag) {
+      tapRay.setFromCamera(pNdc, camera); canvas.style.cursor = tapRay.intersectObjects(cur.bodyPick, false).length ? "pointer" : "";
+      return;
+    }
+    var dx = e.clientX - drag[0], dy = e.clientY - drag[1]; drag = [e.clientX, e.clientY]; moved += Math.abs(dx) + Math.abs(dy);
+    if (moved < 6) return;
+    vyaw = dx * 0.008; yaw += vyaw; pitch = Math.max(-0.6, Math.min(0.6, pitch + dy * 0.004));
+  });
+  canvas.addEventListener("pointerleave", function () { pOn = false; });
+  function end(e) {
+    if (drag && moved < 6 && e && e.type === "pointerup") {
+      tapRay.setFromCamera(ndcOf(e, tapNdc), camera);
+      if (tapRay.intersectObjects(cur.bodyPick, false).length) squirt();
+    }
+    drag = null; if (e && e.pointerType !== "mouse") pOn = false;
+  }
+  canvas.addEventListener("pointerup", end); canvas.addEventListener("pointercancel", end);
+
+  /* controles de color y de tinta */
+  var swWrap = document.getElementById("swatches");
+  Object.keys(PALETTES).forEach(function (k) {
+    var P = PALETTES[k], b = document.createElement("button"); b.type = "button"; b.className = "sw"; b.setAttribute("aria-label", P.name); b.title = P.name;
+    b.setAttribute("aria-pressed", String(k === palKey));
+    var hex = function (n) { return "#" + ("000000" + n.toString(16)).slice(-6); };
+    b.innerHTML = "<i style=\"background:" + hex(P.a[0]) + ";--acc:" + hex(P.g[0]) + "\"></i>";
+    b.addEventListener("click", function () {
+      palKey = k; applyColors(!!themeDark);
+      swWrap.querySelectorAll(".sw").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+    });
+    swWrap.appendChild(b);
+  });
+  var envBtns = document.querySelectorAll("[data-env]");
+  envBtns.forEach(function (b) { b.addEventListener("click", function () {
+    envMode = b.getAttribute("data-env"); envBtns.forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+  }); });
+  var inkBtns = document.querySelectorAll("[data-ink]");
+  inkBtns.forEach(function (b) { b.addEventListener("click", function () {
+    inkMode = b.getAttribute("data-ink"); inkBtns.forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+    inkCool = 0; squirt();
+  }); });
+  var zoomBtn = document.getElementById("zoom"), close = false, zk = 0;
+  zoomBtn.addEventListener("click", function () { close = !close; zoomBtn.setAttribute("aria-pressed", String(close)); zoomBtn.textContent = close ? "Ver completo" : "Ver de cerca"; });
+  function resize() { var w = stage.clientWidth || 1, h = stage.clientHeight || 1; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); spMat.uniforms.uScale.value = h * renderer.getPixelRatio() / (2 * Math.tan(camera.fov * PI / 360)); ikMat.uniforms.uScale.value = spMat.uniforms.uScale.value; eMat.uniforms.uScale.value = spMat.uniforms.uScale.value; }
+  window.addEventListener("resize", resize); resize();
+
+  var clock = new T.Clock(), time = 0, phase = 0.55, look = new T.Vector3(), lookY = null, distS = null, zdS = null;
+  function frame() {
+    requestAnimationFrame(frame);
+    var dt = Math.min(clock.getDelta(), 0.05), sp = reduce ? 0.25 : 1; time += dt * sp;
+    phase = (phase + dt * sp / 3.8) % 1;
+    var ph = reduce ? 0.75 : phase;
+    cur.update(time, ph, dt * sp);
+    var squeeze = ph < 0.3 ? Math.sin(PI * ph / 0.3) : 0, refill = ph > 0.48 ? Math.sin(PI * (ph - 0.48) / 0.52) : 0;
+    squeeze *= 1 + 0.8 * inkKick;
+    var r = 1 - 0.08 * squeeze + 0.035 * refill; cur.mantle.scale.set(r, 1 + 0.035 * squeeze, r);
+    cur.body.position.y = 0.3 * easeIO(Math.min(1, ph / 0.4)) - 0.3 * easeIO(Math.max(0, (ph - 0.4) / 0.6)) + (inkKick > 0 ? 0.7 * Math.sin(PI * (1 - inkKick)) : 0);
+    if (!drag) { yaw += vyaw; vyaw *= 0.94; yaw += dt * 0.14 * sp; pitch *= 0.985; }
+    root.rotation.set(pitch, yaw, 0);
+    cur.body.rotation.set(0, 0, -0.42 + 0.04 * Math.sin(time * 0.5));
+    zk += ((close ? 1 : 0) - zk) * Math.min(1, dt * 3);
+    var target = cur.K.look * (1 - zk) + cur.K.zoomLook * zk;
+    lookY = lookY == null ? target : lookY + (target - lookY) * Math.min(1, dt * 3);
+    var portrait = camera.aspect < 0.9 ? 1 : 0;
+    distS = distS == null ? cur.K.dist : distS + (cur.K.dist - distS) * Math.min(1, dt * 3);
+    zdS = zdS == null ? cur.K.zoomDist : zdS + (cur.K.zoomDist - zdS) * Math.min(1, dt * 3);
+    camera.position.set(0, lookY + 0.35, (distS + 6 * portrait) * (1 - zk) + (zdS + 3 * portrait) * zk);
+    look.set(0, lookY, 0); camera.lookAt(look);
+    root.updateMatrixWorld(true);
+    cur.post(dt * sp, time);
+    if (fxOn) updateSparks(dt * sp);
+    updateInk(dt * sp, time, cur.body);
+    renderer.render(scene, camera);
+  }
+  frame();
+})();
+</script>
+</body>
+</html>
