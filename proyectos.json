@@ -10,9 +10,42 @@
       "etiquetas": "Logo, Manual de marca, Papelería, Redes, Reel",
       "carpeta": "proyectos/renova",
       "portada": "portada.webp",
-      "imagenes": ["01.webp","02.webp","03.webp","04.webp","05.webp","06.webp","07.webp","08.webp","09.webp","10.webp","11.webp","12.webp","13.webp","14.webp"],
+      "imagenes": [
+        "01.webp",
+        "02.webp",
+        "03.webp",
+        "04.webp",
+        "05.webp",
+        "06.webp",
+        "07.webp",
+        "08.webp",
+        "09.webp",
+        "10.webp",
+        "11.webp",
+        "12.webp",
+        "13.webp",
+        "14.webp"
+      ],
       "loop": "loop.mp4",
       "formato": "vertical",
+      "destacado": "si"
+    },
+    {
+      "titulo": "Probador virtual de lentes",
+      "disciplina": "apps",
+      "año": 2026,
+      "cliente": "Óptica",
+      "resumen": "Pruébate monturas con la cámara: realidad aumentada que corre en el navegador y en una pantalla táctil de la tienda.",
+      "detalle": "Seguimiento facial con MediaPipe y monturas 3D con Three.js. Cambia montura y color, prueba lentes fotosensibles y polarizados en interior, carro y sol, y tómate una foto con cuenta regresiva o con un gesto de la mano.",
+      "etiquetas": "Realidad aumentada, Three.js, MediaPipe, Pantalla táctil",
+      "carpeta": "proyectos/probador-ra",
+      "portada": "portada.webp",
+      "imagenes": [
+        "01.webp",
+        "02.webp",
+        "03.webp"
+      ],
+      "enlace": "https://rprofe358.github.io/probador-virtual-optica/",
       "destacado": "si"
     },
     {
@@ -25,7 +58,35 @@
       "etiquetas": "Editorial, Portafolio, Dirección de arte",
       "carpeta": "proyectos/zoe",
       "portada": "portada.webp",
-      "imagenes": ["01.webp","02.webp","03.webp","04.webp","05.webp","06.webp","07.webp","08.webp","09.webp","10.webp","11.webp"],
+      "imagenes": [
+        "01.webp",
+        "02.webp",
+        "03.webp",
+        "04.webp",
+        "05.webp",
+        "06.webp",
+        "07.webp",
+        "08.webp",
+        "09.webp",
+        "10.webp",
+        "11.webp"
+      ],
+      "destacado": "si"
+    },
+    {
+      "titulo": "TK-Music · app de música",
+      "disciplina": "apps",
+      "año": 2026,
+      "cliente": "Proyecto propio",
+      "resumen": "Reproductor de música para iPhone, iPad, Android, Android TV, Android Auto, Windows y Mac, basado en Sonora.",
+      "detalle": "Versión propia de Sonora, un cliente de música de código abierto, llevada a móvil, TV y escritorio. Se compila sola en GitHub para cada plataforma y se descarga desde el repositorio.",
+      "etiquetas": "App multiplataforma, iOS, Android, Código abierto",
+      "carpeta": "proyectos/tk-music",
+      "portada": "portada.webp",
+      "imagenes": [
+        "01.webp"
+      ],
+      "enlace": "https://github.com/rprofe358/TK-Music",
       "destacado": "si"
     },
     {
@@ -38,7 +99,12 @@
       "etiquetas": "Redes, Carruseles, Copy",
       "carpeta": "proyectos/go-usa",
       "portada": "portada.webp",
-      "imagenes": ["01.webp","02.webp","03.webp","04.webp"],
+      "imagenes": [
+        "01.webp",
+        "02.webp",
+        "03.webp",
+        "04.webp"
+      ],
       "destacado": "si"
     },
     {
@@ -51,22 +117,34 @@
       "etiquetas": "Motion graphics, Visuales, After Effects",
       "carpeta": "proyectos/stereofunk",
       "portada": "portada.webp",
-      "imagenes": ["01.webp","02.webp","03.webp"],
+      "imagenes": [
+        "01.webp",
+        "02.webp",
+        "03.webp"
+      ],
       "loop": "loop.mp4",
       "destacado": "si"
     },
     {
-      "titulo": "Plan Decenal de Seguridad de Boyacá",
-      "disciplina": "editorial",
+      "titulo": "Cámara 7 · historia interactiva",
+      "disciplina": "web",
       "año": 2026,
-      "cliente": "Gobernación de Boyacá",
-      "resumen": "Diagramación del Plan Decenal de Seguridad y Convivencia Ciudadana 2026–2036.",
-      "detalle": "Documento institucional largo con tablas, gráficos y fotografía. El reto era que un texto técnico se pudiera leer y navegar sin perderse.",
-      "etiquetas": "Editorial, InDesign, Institucional",
-      "carpeta": "proyectos/plan-decenal",
+      "cliente": "Maestría UNIR",
+      "resumen": "Una noche, siete cámaras y tres personas que dicen ayudarte: una investigación interactiva en el navegador.",
+      "detalle": "Historia de investigación donde eliges con quién investigar, administras el tiempo y decides qué cámaras dejar encendidas. Narrativa, imágenes y video para una experiencia de misterio.",
+      "etiquetas": "Narrativa interactiva, Twine, Web",
+      "carpeta": "proyectos/camara-7",
       "portada": "portada.webp",
-      "imagenes": ["01.webp","02.webp","03.webp","04.webp","05.webp"],
-      "destacado": "si"
+      "imagenes": [
+        "01.webp",
+        "02.webp",
+        "03.webp",
+        "04.webp",
+        "05.webp",
+        "06.webp",
+        "07.webp"
+      ],
+      "enlace": "https://rprofe358.github.io/Cam7/"
     },
     {
       "titulo": "Publimaster Gráficos · brochure",
@@ -76,7 +154,18 @@
       "resumen": "Brochure de 14 páginas y papelería para una empresa de impresión y diseño gráfico.",
       "carpeta": "proyectos/publimaster",
       "portada": "portada.webp",
-      "imagenes": ["01.webp","02.webp","03.webp","04.webp","05.webp","06.webp","07.webp","08.webp","09.webp","10.webp"],
+      "imagenes": [
+        "01.webp",
+        "02.webp",
+        "03.webp",
+        "04.webp",
+        "05.webp",
+        "06.webp",
+        "07.webp",
+        "08.webp",
+        "09.webp",
+        "10.webp"
+      ],
       "etiquetas": "Editorial, Brochure, Papelería"
     },
     {
@@ -87,7 +176,17 @@
       "resumen": "Brochure y tarjetas de presentación para una firma de abogados de Cartagena.",
       "carpeta": "proyectos/yerly",
       "portada": "portada.webp",
-      "imagenes": ["01.webp","02.webp","03.webp","04.webp","05.webp","06.webp","07.webp","08.webp","09.webp"],
+      "imagenes": [
+        "01.webp",
+        "02.webp",
+        "03.webp",
+        "04.webp",
+        "05.webp",
+        "06.webp",
+        "07.webp",
+        "08.webp",
+        "09.webp"
+      ],
       "etiquetas": "Brochure, Tarjetas, Sobrio"
     },
     {
@@ -98,23 +197,14 @@
       "resumen": "Logo, animación y arte de camiseta para una candidata a reina de carnaval.",
       "carpeta": "proyectos/sandry",
       "portada": "portada.webp",
-      "imagenes": ["01.webp","02.webp","03.webp"],
+      "imagenes": [
+        "01.webp",
+        "02.webp",
+        "03.webp"
+      ],
       "loop": "loop.mp4",
       "formato": "vertical",
       "etiquetas": "Logo, Animación, Camiseta"
-    },
-    {
-      "titulo": "Mega Óptica · contenido para redes",
-      "disciplina": "video",
-      "año": 2026,
-      "cliente": "Mega Óptica",
-      "resumen": "Videos cortos para redes de una óptica: momentos reales de pacientes, edición y marca.",
-      "carpeta": "proyectos/mega-optica",
-      "portada": "portada.webp",
-      "imagenes": ["01.webp","02.webp","03.webp"],
-      "loop": "loop.mp4",
-      "formato": "vertical",
-      "etiquetas": "Reels, Edición"
     },
     {
       "titulo": "Optómetras animados con IA",
@@ -124,7 +214,10 @@
       "resumen": "Escenas animadas en estilo 3D, generadas con IA y editadas para mostrar el día a día de una consulta.",
       "carpeta": "proyectos/optometras-ia",
       "portada": "portada.webp",
-      "imagenes": ["01.webp","02.webp"],
+      "imagenes": [
+        "01.webp",
+        "02.webp"
+      ],
       "loop": "loop.mp4",
       "formato": "vertical",
       "etiquetas": "IA, Animación, Edición"
@@ -137,19 +230,11 @@
       "resumen": "Logo con personaje y tipografía ornamental, aplicado a tarjetas de presentación.",
       "carpeta": "proyectos/negro-hermes",
       "portada": "portada.webp",
-      "imagenes": ["01.webp","02.webp"],
+      "imagenes": [
+        "01.webp",
+        "02.webp"
+      ],
       "etiquetas": "Logo, Tarjetas"
-    },
-    {
-      "titulo": "Crodelsa · empaque",
-      "disciplina": "identidad",
-      "año": 2026,
-      "cliente": "Crodelsa",
-      "resumen": "Diseño de empaque para comidas rápidas con ilustración y patrón propios.",
-      "carpeta": "proyectos/crodelsa",
-      "portada": "portada.webp",
-      "imagenes": ["01.webp","02.webp","03.webp"],
-      "etiquetas": "Empaque, Ilustración"
     },
     {
       "titulo": "Mikiguiki · logo animado",
@@ -159,7 +244,9 @@
       "resumen": "Animación de logo en 3D para abrir videos y redes.",
       "carpeta": "proyectos/mikiguiki",
       "portada": "portada.webp",
-      "imagenes": ["01.webp"],
+      "imagenes": [
+        "01.webp"
+      ],
       "loop": "loop.mp4",
       "etiquetas": "Motion graphics, Logo"
     },
@@ -171,7 +258,10 @@
       "resumen": "Rodaje y edición de una boda en formato vertical para redes.",
       "carpeta": "proyectos/boda-lg",
       "portada": "portada.webp",
-      "imagenes": ["01.webp","02.webp"],
+      "imagenes": [
+        "01.webp",
+        "02.webp"
+      ],
       "loop": "loop.mp4",
       "formato": "vertical",
       "etiquetas": "Rodaje, Edición, Bodas"
@@ -184,7 +274,9 @@
       "resumen": "Experimento de animación: una galaxia hecha solo con caracteres de texto.",
       "carpeta": "proyectos/galaxia-ascii",
       "portada": "portada.webp",
-      "imagenes": ["01.webp"],
+      "imagenes": [
+        "01.webp"
+      ],
       "loop": "loop.mp4",
       "etiquetas": "Experimento, Generativo"
     },
@@ -196,34 +288,19 @@
       "resumen": "Pieza impresa con retoque fotográfico para una odontóloga independiente.",
       "carpeta": "proyectos/odontologia",
       "portada": "portada.webp",
-      "imagenes": ["01.webp"],
+      "imagenes": [
+        "01.webp"
+      ],
       "etiquetas": "Impreso, Retoque"
-    },
-    {
-      "titulo": "Crónicas Techno Arcanas · cartas en clase",
-      "disciplina": "formacion",
-      "año": 2025,
-      "cliente": "Universidad Autónoma del Caribe",
-      "resumen": "Ejercicio de clase: diseñar un juego de cartas coleccionables con marca, ilustración y sistema de color.",
-      "carpeta": "proyectos/techno-arcanas",
-      "portada": "portada.webp",
-      "imagenes": ["01.webp","02.webp","03.webp"],
-      "etiquetas": "Docencia, Ilustración, TCG"
-    },
-    {
-      "titulo": "Probador virtual con realidad aumentada",
-      "disciplina": "apps",
-      "año": 2026,
-      "cliente": "Mega Óptica",
-      "resumen": "Aplicación para una pantalla táctil que deja probarse monturas dentro de la tienda.",
-      "etiquetas": "RA, Pantalla táctil, En desarrollo"
     },
     {
       "titulo": "Dibujo Técnico Digital",
       "disciplina": "formacion",
       "cliente": "Universidad",
-      "resumen": "Curso universitario con programa, presentaciones y materiales propios.",
-      "etiquetas": "Docencia"
+      "resumen": "Sitio del curso universitario con programa, clases y materiales, hecho como app web.",
+      "etiquetas": "Docencia, App web",
+      "año": 2026,
+      "enlace": "https://ddtd.lovable.app"
     }
   ]
 }
